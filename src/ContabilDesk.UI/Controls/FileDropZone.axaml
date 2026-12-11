@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:controls="using:ContabilDesk.UI.Controls"
+             x:Class="ContabilDesk.UI.Controls.FileDropZone"
+             x:Name="Zone"
+             x:DataType="controls:FileDropZone"
+             DragDrop.AllowDrop="True">
+
+    <Border Name="Frame" Classes="drop-zone" Padding="24">
+        <StackPanel Spacing="10" HorizontalAlignment="Center">
+            <ui:FASymbolIcon Symbol="Upload" FontSize="28" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <TextBlock Text="{Binding Title, ElementName=Zone}" FontWeight="SemiBold" HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding Description, ElementName=Zone}"
+                       HorizontalAlignment="Center"
+                       TextAlignment="Center"
+                       TextWrapping="Wrap"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <controls:IconButton Name="SelectButton"
+                                 Symbol="OpenFile"
+                                 Content="{Binding ButtonText, ElementName=Zone}"
+                                 HorizontalAlignment="Center"
+                                 Command="{Binding SelectCommand, ElementName=Zone}" />
+        </StackPanel>
+    </Border>
+</UserControl>

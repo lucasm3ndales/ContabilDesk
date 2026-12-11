@@ -1,0 +1,113 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:controls="using:ContabilDesk.UI.Controls"
+             xmlns:vm="using:ContabilDesk.UI.ViewModels"
+             x:Class="ContabilDesk.UI.Views.StatementView"
+             x:DataType="vm:StatementViewModel">
+
+    <controls:PageContainer>
+        <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="16">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Subtitle}"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               IsVisible="{Binding HasCompany}" />
+                </StackPanel>
+                <controls:IconButton Grid.Column="1"
+                                     Classes="accent"
+                                     Symbol="Accept"
+                                     Content="Conciliar"
+                                     VerticalAlignment="Center"
+                                     Command="{Binding ReconcileCommand}"
+                                     IsEnabled="{Binding CanReconcile}" />
+            </Grid>
+
+            <controls:Notice Grid.Row="1"
+                             Kind="Info"
+                             Title="Nenhuma empresa selecionada"
+                             Message="Escolha a empresa na barra acima para ver o extrato da competência."
+                             IsVisible="{Binding HasNoCompany}" />
+
+            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="16" IsVisible="{Binding HasCompany}">
+                <CheckBox Content="Somente sem classificação" IsChecked="{Binding OnlyUnclassified}" />
+                <TextBlock Text="{Binding Summary}"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+
+            <DataGrid Grid.Row="3"
+                      ItemsSource="{Binding Rows}"
+                      IsVisible="{Binding HasRows}"
+                      AutoGenerateColumns="False"
+                      IsReadOnly="True"
+                      CanUserSortColumns="True"
+                      CanUserResizeColumns="True"
+                      GridLinesVisibility="Horizontal"
+                      SelectionMode="Single">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="Data" Width="110" SortMemberPath="Entry.Date">
+                        <DataTemplate x:DataType="vm:StatementRowViewModel">
+                            <TextBlock Text="{Binding DateText}" VerticalAlignment="Center" Margin="12,0" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Histórico" Width="*" MinWidth="240" SortMemberPath="Description">
+                        <DataTemplate x:DataType="vm:StatementRowViewModel">
+                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="12,0" VerticalAlignment="Center">
+                                <ui:FASymbolIcon Symbol="Important"
+                                                 FontSize="14"
+                                                 Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                                                 IsVisible="{Binding IsUncertain}"
+                                                 ToolTip.Tip="{Binding UncertainText}" />
+                                <TextBlock Text="{Binding Description}" ToolTip.Tip="{Binding Description}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Tipo" Width="90" SortMemberPath="KindText">
+                        <DataTemplate x:DataType="vm:StatementRowViewModel">
+                            <TextBlock Text="{Binding KindText}" VerticalAlignment="Center" Margin="12,0" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Valor" Width="140" SortMemberPath="Entry.Amount">
+                        <DataTemplate x:DataType="vm:StatementRowViewModel">
+                            <TextBlock Text="{Binding AmountText}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="12,0" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Classificação" Width="220" SortMemberPath="CategoryText">
+                        <DataTemplate x:DataType="vm:StatementRowViewModel">
+                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="12,0" VerticalAlignment="Center">
+                                <controls:KindIcon Kind="{Binding ClassificationKind}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding CategoryText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Conta" Width="110" SortMemberPath="AccountText">
+                        <DataTemplate x:DataType="vm:StatementRowViewModel">
+                            <TextBlock Text="{Binding AccountText}" VerticalAlignment="Center" Margin="12,0" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Origem" Width="130" SortMemberPath="SourceText">
+                        <DataTemplate x:DataType="vm:StatementRowViewModel">
+                            <TextBlock Text="{Binding SourceText}" VerticalAlignment="Center" Margin="12,0" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <controls:Notice Grid.Row="3"
+                             Kind="Info"
+                             Title="Nenhum movimento no extrato"
+                             Message="Envie o extrato em OFX (ou PDF com texto) na tela Competência. Depois volte aqui e clique em Conciliar."
+                             IsVisible="{Binding ShowEmptyNotice}"
+                             VerticalAlignment="Top" />
+
+            <controls:Notice Grid.Row="3"
+                             Kind="Success"
+                             Title="Nada sem classificação"
+                             Message="Todos os movimentos desta competência foram classificados."
+                             IsVisible="{Binding ShowNoResultsNotice}"
+                             VerticalAlignment="Top" />
+        </Grid>
+    </controls:PageContainer>
+</UserControl>

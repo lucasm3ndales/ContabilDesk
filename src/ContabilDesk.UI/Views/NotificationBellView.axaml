@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:vm="using:ContabilDesk.UI.ViewModels"
+             x:Class="ContabilDesk.UI.Views.NotificationBellView"
+             x:DataType="vm:NotificationCenterViewModel">
+
+    <Grid Width="40" Height="36">
+        <Button Classes="icon-only"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Command="{Binding ToggleCommand}"
+                ToolTip.Tip="{Binding BellTip}"
+                AutomationProperties.Name="{Binding BellTip}">
+            <ui:FASymbolIcon Symbol="Alert" FontSize="18" />
+        </Button>
+        <Border Name="Badge"
+                IsVisible="{Binding HasUnread}"
+                IsHitTestVisible="False"
+                Background="{DynamicResource SystemFillColorCriticalBrush}"
+                CornerRadius="8"
+                MinWidth="16"
+                Height="16"
+                Padding="4,0"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Top"
+                Margin="0,0,0,0">
+            <TextBlock Text="{Binding UnreadText}"
+                       FontSize="10"
+                       FontWeight="SemiBold"
+                       Foreground="White"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center" />
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,0 +1,11 @@
+namespace ContabilDesk.UI.ViewModels;
+
+public static class PageKeys
+{
+    public const string Companies = "companies";
+    public const string Invoices = "invoices";
+    public const string Statement = "statement";
+    public const string Journal = "journal";
+    public const string Period = "period";
+    public const string Closing = "closing";
+}

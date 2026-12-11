@@ -1,0 +1,157 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sty="using:FluentAvalonia.Styling"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:vm="using:ContabilDesk.UI.ViewModels"
+             xmlns:views="using:ContabilDesk.UI.Views"
+             x:Class="ContabilDesk.UI.App"
+             RequestedThemeVariant="Default">
+
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Dark">
+                    <Color x:Key="SolidBackgroundFillColorBase">#0E0E0E</Color>
+                    <Color x:Key="SolidBackgroundFillColorSecondary">#121212</Color>
+                    <Color x:Key="SolidBackgroundFillColorTertiary">#0E0E0E</Color>
+                    <Color x:Key="SolidBackgroundFillColorQuarternary">#181818</Color>
+                    <Color x:Key="LayerFillColorDefault">#141414</Color>
+                    <Color x:Key="LayerFillColorAlt">#171717</Color>
+                    <Color x:Key="LayerOnMicaBaseAltFillColorDefault">#0E0E0E</Color>
+                    <Color x:Key="CardBackgroundFillColorDefault">#151515</Color>
+                    <Color x:Key="CardBackgroundFillColorSecondary">#121212</Color>
+                    <Color x:Key="ControlFillColorDefault">#1A1A1A</Color>
+                    <Color x:Key="ControlFillColorSecondary">#202020</Color>
+                    <Color x:Key="ControlFillColorTertiary">#141414</Color>
+                    <Color x:Key="SubtleFillColorSecondary">#1C1C1C</Color>
+                    <Color x:Key="SubtleFillColorTertiary">#161616</Color>
+                    <Color x:Key="TextFillColorSecondary">#B0B0B0</Color>
+                    <Color x:Key="TextFillColorTertiary">#8C8C8C</Color>
+                    <Color x:Key="DividerStrokeColorDefault">#262626</Color>
+                    <Color x:Key="CardStrokeColorDefault">#262626</Color>
+                    <Color x:Key="ControlStrokeColorDefault">#2E2E2E</Color>
+                    <SolidColorBrush x:Key="NavigationViewContentBackground" Color="#0E0E0E" />
+                    <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="#262626" />
+                    <CornerRadius x:Key="NavigationViewContentGridCornerRadius">0</CornerRadius>
+                    <Thickness x:Key="NavigationViewContentGridBorderThickness">1,0,0,0</Thickness>
+                    <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#0E0E0E" />
+                    <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#0E0E0E" />
+                    <SolidColorBrush x:Key="NavigationViewTopPaneBackground" Color="#0E0E0E" />
+                    <SolidColorBrush x:Key="SolidBackgroundFillColorBaseBrush" Color="#0E0E0E" />
+                    <SolidColorBrush x:Key="NoticeInfoBrush" Color="#60A5FA" />
+                    <SolidColorBrush x:Key="NoticeInfoBackgroundBrush" Color="#1F60A5FA" />
+                    <SolidColorBrush x:Key="DataGridColumnHeaderForegroundBrush" Color="#B0B0B0" />
+                    <SolidColorBrush x:Key="DataGridColumnHeaderBackgroundBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="DataGridColumnHeaderHoveredBackgroundBrush" Color="#1C1C1C" />
+                    <SolidColorBrush x:Key="DataGridColumnHeaderPressedBackgroundBrush" Color="#161616" />
+                    <SolidColorBrush x:Key="DataGridColumnHeaderDraggedBackgroundBrush" Color="#1C1C1C" />
+                    <SolidColorBrush x:Key="DataGridCellBackgroundBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="DataGridRowBackgroundBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="DataGridGridLinesBrush" Color="#262626" />
+                    <SolidColorBrush x:Key="DataGridFillerColumnGridLinesBrush" Color="#262626" />
+                    <Color x:Key="DataGridRowHoveredBackgroundColor">#151515</Color>
+                    <SolidColorBrush x:Key="DataGridRowSelectedBackgroundBrush" Color="#1C1C1C" />
+                    <SolidColorBrush x:Key="DataGridRowSelectedHoveredBackgroundBrush" Color="#202020" />
+                    <SolidColorBrush x:Key="DataGridRowSelectedUnfocusedBackgroundBrush" Color="#181818" />
+                    <SolidColorBrush x:Key="DataGridRowSelectedHoveredUnfocusedBackgroundBrush" Color="#202020" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Light">
+                    <Color x:Key="SolidBackgroundFillColorBase">#F0F1F4</Color>
+                    <Color x:Key="SolidBackgroundFillColorSecondary">#E9EBEF</Color>
+                    <Color x:Key="SolidBackgroundFillColorTertiary">#F0F1F4</Color>
+                    <Color x:Key="SolidBackgroundFillColorQuarternary">#E1E4E9</Color>
+                    <Color x:Key="LayerFillColorDefault">#F4F5F7</Color>
+                    <Color x:Key="LayerFillColorAlt">#F4F5F7</Color>
+                    <Color x:Key="LayerOnMicaBaseAltFillColorDefault">#F0F1F4</Color>
+                    <Color x:Key="CardBackgroundFillColorDefault">#F6F7F9</Color>
+                    <Color x:Key="CardBackgroundFillColorSecondary">#ECEEF1</Color>
+                    <Color x:Key="ControlFillColorDefault">#F6F7F9</Color>
+                    <Color x:Key="ControlFillColorSecondary">#EAECF0</Color>
+                    <Color x:Key="ControlFillColorTertiary">#E2E5EA</Color>
+                    <Color x:Key="SubtleFillColorSecondary">#DDE0E6</Color>
+                    <Color x:Key="SubtleFillColorTertiary">#E4E7EB</Color>
+                    <Color x:Key="TextFillColorSecondary">#4A5160</Color>
+                    <Color x:Key="TextFillColorTertiary">#656C7A</Color>
+                    <Color x:Key="DividerStrokeColorDefault">#D6DAE0</Color>
+                    <Color x:Key="CardStrokeColorDefault">#D6DAE0</Color>
+                    <Color x:Key="ControlStrokeColorDefault">#CDD2D9</Color>
+                    <SolidColorBrush x:Key="NavigationViewContentBackground" Color="#F0F1F4" />
+                    <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="#D6DAE0" />
+                    <CornerRadius x:Key="NavigationViewContentGridCornerRadius">0</CornerRadius>
+                    <Thickness x:Key="NavigationViewContentGridBorderThickness">1,0,0,0</Thickness>
+                    <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#F0F1F4" />
+                    <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#F0F1F4" />
+                    <SolidColorBrush x:Key="NavigationViewTopPaneBackground" Color="#F0F1F4" />
+                    <SolidColorBrush x:Key="SolidBackgroundFillColorBaseBrush" Color="#F0F1F4" />
+                    <SolidColorBrush x:Key="NoticeInfoBrush" Color="#1D5FD0" />
+                    <SolidColorBrush x:Key="NoticeInfoBackgroundBrush" Color="#151D5FD0" />
+                    <SolidColorBrush x:Key="DataGridColumnHeaderForegroundBrush" Color="#4A5160" />
+                    <SolidColorBrush x:Key="DataGridColumnHeaderBackgroundBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="DataGridColumnHeaderHoveredBackgroundBrush" Color="#DDE0E6" />
+                    <SolidColorBrush x:Key="DataGridColumnHeaderPressedBackgroundBrush" Color="#E4E7EB" />
+                    <SolidColorBrush x:Key="DataGridColumnHeaderDraggedBackgroundBrush" Color="#DDE0E6" />
+                    <SolidColorBrush x:Key="DataGridCellBackgroundBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="DataGridRowBackgroundBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="DataGridGridLinesBrush" Color="#D6DAE0" />
+                    <SolidColorBrush x:Key="DataGridFillerColumnGridLinesBrush" Color="#D6DAE0" />
+                    <Color x:Key="DataGridRowHoveredBackgroundColor">#E9EBEF</Color>
+                    <SolidColorBrush x:Key="DataGridRowSelectedBackgroundBrush" Color="#E1E4E9" />
+                    <SolidColorBrush x:Key="DataGridRowSelectedHoveredBackgroundBrush" Color="#DDE0E6" />
+                    <SolidColorBrush x:Key="DataGridRowSelectedUnfocusedBackgroundBrush" Color="#E6E8EC" />
+                    <SolidColorBrush x:Key="DataGridRowSelectedHoveredUnfocusedBackgroundBrush" Color="#DDE0E6" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+            <FontFamily x:Key="ContentControlThemeFontFamily">fonts:Inter#Inter</FontFamily>
+        </ResourceDictionary>
+    </Application.Resources>
+
+    <Application.DataTemplates>
+        <DataTemplate DataType="vm:CompaniesViewModel"><views:CompaniesView /></DataTemplate>
+        <DataTemplate DataType="vm:StatementViewModel"><views:StatementView /></DataTemplate>
+        <DataTemplate DataType="vm:JournalViewModel"><views:JournalView /></DataTemplate>
+        <DataTemplate DataType="vm:InvoicesViewModel"><views:InvoicesView /></DataTemplate>
+        <DataTemplate DataType="vm:DocumentsViewModel"><views:DocumentsView /></DataTemplate>
+        <DataTemplate DataType="vm:PlaceholderPageViewModel"><views:PlaceholderPageView /></DataTemplate>
+    </Application.DataTemplates>
+
+    <Application.Styles>
+        <sty:FluentAvaloniaTheme PreferSystemTheme="False" PreferUserAccentColor="False" UseSystemFontOnWindows="False" />
+        <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
+        <StyleInclude Source="avares://ContabilDesk.UI/Styles/Controls.axaml" />
+
+        <Style Selector="Window">
+            <Setter Property="FontFamily" Value="fonts:Inter#Inter" />
+        </Style>
+
+        <Style Selector="Button, ToggleButton, RadioButton, CheckBox, ToggleSwitch, ComboBox, TabItem, ListBoxItem, MenuItem, Slider, ui|FANavigationViewItem">
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="ui|FANavigationViewItemHeader">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="Height" Value="34" />
+        </Style>
+        <Style Selector="ui|FANavigationViewItem">
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+        <Style Selector="DataGridColumnHeader">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+        <Style Selector="Button.pane">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Height" Value="40" />
+            <Setter Property="Margin" Value="4,2" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="CornerRadius" Value="4" />
+        </Style>
+        <Style Selector="Button:disabled, ToggleButton:disabled, RadioButton:disabled, CheckBox:disabled, ToggleSwitch:disabled, ComboBox:disabled, ui|FANavigationViewItem:disabled">
+            <Setter Property="Cursor" Value="Arrow" />
+        </Style>
+    </Application.Styles>
+</Application>

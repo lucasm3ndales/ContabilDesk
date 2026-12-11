@@ -1,0 +1,94 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:vm="using:ContabilDesk.UI.ViewModels"
+             xmlns:controls="using:ContabilDesk.UI.Controls"
+             x:Class="ContabilDesk.UI.Views.NotificationOverlayView"
+             x:DataType="vm:NotificationCenterViewModel">
+
+    <Grid>
+        <Button Classes="backdrop"
+                IsVisible="{Binding IsOpen}"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch"
+                Command="{Binding CloseCommand}"
+                IsTabStop="False"
+                Cursor="Arrow" />
+
+        <Border Name="Panel"
+                IsVisible="{Binding IsOpen}"
+                Width="400"
+                Margin="0,56,0,0"
+                HorizontalAlignment="Right"
+                Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+                BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
+                BorderThickness="1,0,0,0"
+                BoxShadow="-6 0 24 0 #30000000">
+            <Grid RowDefinitions="Auto,*">
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto" Margin="20,16,12,12">
+                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="Notificações" FontSize="20" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding UnreadSummary}" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" IsVisible="{Binding HasUnread}" />
+                    </StackPanel>
+                    <controls:IconOnlyButton Grid.Column="1" Symbol="Accept" Label="Marcar tudo como lido" Command="{Binding MarkAllReadCommand}" IsEnabled="{Binding HasUnread}" />
+                    <controls:IconOnlyButton Grid.Column="2" Symbol="Delete" Label="Limpar notificações" Command="{Binding ClearCommand}" IsEnabled="{Binding HasItems}" />
+                    <controls:IconOnlyButton Grid.Column="3" Symbol="Dismiss" Label="Fechar" Command="{Binding CloseCommand}" />
+                </Grid>
+
+                <ScrollViewer Grid.Row="1" IsVisible="{Binding HasItems}">
+                    <ItemsControl ItemsSource="{Binding Items}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:NotificationItemViewModel">
+                                <Button Classes="notification-item" Command="{Binding MarkReadCommand}">
+                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                        <controls:KindIcon Kind="{Binding Kind}" VerticalAlignment="Top" Margin="0,1,12,0" />
+                                        <StackPanel Grid.Column="1" Spacing="2">
+                                            <TextBlock Classes="notification-title"
+                                                       Classes.unread="{Binding IsUnread}"
+                                                       Text="{Binding Title}"
+                                                       TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Message}"
+                                                       TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                       IsVisible="{Binding HasMessage}" />
+                                            <TextBlock Text="{Binding TimeText}"
+                                                       FontSize="12"
+                                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                        </StackPanel>
+                                        <Ellipse Grid.Column="2"
+                                                 Width="8"
+                                                 Height="8"
+                                                 Margin="10,6,0,0"
+                                                 VerticalAlignment="Top"
+                                                 Fill="{DynamicResource AccentFillColorDefaultBrush}"
+                                                 IsVisible="{Binding IsUnread}" />
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <StackPanel Grid.Row="1" Spacing="8" Margin="24,48,24,0" HorizontalAlignment="Center" VerticalAlignment="Top" IsVisible="{Binding IsEmpty}">
+                    <ui:FASymbolIcon Symbol="Alert" FontSize="32" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                    <TextBlock Text="Nenhuma notificação" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                    <TextBlock Text="Os avisos do sistema aparecem aqui."
+                               HorizontalAlignment="Center"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <controls:Notice Name="ToastNotice"
+                         Kind="{Binding ToastKind}"
+                         Title="{Binding ToastTitle}"
+                         Message="{Binding ToastMessage}"
+                         IsVisible="{Binding HasToast}"
+                         Width="380"
+                         HorizontalAlignment="Right"
+                         VerticalAlignment="Bottom"
+                         Margin="0,0,24,44">
+            <controls:IconOnlyButton Symbol="Dismiss" Label="Fechar aviso" VerticalAlignment="Top" Command="{Binding DismissToastCommand}" />
+        </controls:Notice>
+    </Grid>
+</UserControl>

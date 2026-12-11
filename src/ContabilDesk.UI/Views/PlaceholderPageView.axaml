@@ -1,0 +1,10 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:ContabilDesk.UI.Controls"
+             xmlns:vm="using:ContabilDesk.UI.ViewModels"
+             x:Class="ContabilDesk.UI.Views.PlaceholderPageView"
+             x:DataType="vm:PlaceholderPageViewModel">
+    <controls:PageContainer>
+        <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+    </controls:PageContainer>
+</UserControl>

@@ -1,0 +1,66 @@
+## .NET: compilação e publicação
+bin/
+obj/
+publish/
+Releases/
+TestResults/
+*.nupkg
+*.snupkg
+*.trx
+coverage*/
+*.coverage
+*.log
+
+## Editor e sistema operacional
+.vs/
+.idea/
+*.user
+*.suo
+*.code-workspace
+.DS_Store
+Thumbs.db
+Desktop.ini
+*~
+*.swp
+
+## Configuração local do assistente de IA (as skills em .claude/skills são versionadas)
+.claude/settings.local.json
+.claude/*.local.*
+CLAUDE.local.md
+
+## Segredos e certificados: nunca versionar
+*.pfx
+*.p12
+*.pem
+*.key
+*.jks
+*.keystore
+*.snk
+*.cer
+*.crt
+*.der
+.env
+.env.*
+!.env.example
+secrets.json
+*.secrets.json
+appsettings.*.local.json
+*.local.json
+user-secrets/
+
+## Banco de dados e arquivos enviados pelo usuário: nunca versionar
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.sqlite
+*.sqlite3
+/documents/
+
+## Dados de cliente e saídas geradas
+clientes/
+saidas/
+dados/
+!tests/dados/
+CD_SHOTS*/
+Scratch*/

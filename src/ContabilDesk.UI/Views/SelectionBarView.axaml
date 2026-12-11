@@ -1,0 +1,48 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:vm="using:ContabilDesk.UI.ViewModels"
+             xmlns:controls="using:ContabilDesk.UI.Controls"
+             x:Class="ContabilDesk.UI.Views.SelectionBarView"
+             x:DataType="vm:SelectionBarViewModel">
+
+    <Border Padding="32,6">
+        <Grid>
+            <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding HasCompanies}">
+                <TextBlock Text="Empresa" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <ComboBox Width="320"
+                          PlaceholderText="Selecione a empresa"
+                          IsTextSearchEnabled="True"
+                          ItemsSource="{Binding Companies}"
+                          SelectedItem="{Binding SelectedCompany}" />
+
+                <Rectangle Width="1" Height="24" Margin="12,0" Fill="{DynamicResource DividerStrokeColorDefaultBrush}" />
+
+                <TextBlock Text="Competência" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <Button Padding="8,6"
+                        Command="{Binding PreviousPeriodCommand}"
+                        ToolTip.Tip="Mês anterior"
+                        AutomationProperties.Name="Mês anterior">
+                    <ui:FASymbolIcon Symbol="ChevronLeft" FontSize="16" />
+                </Button>
+                <ComboBox Width="150" ItemsSource="{Binding Months}" SelectedItem="{Binding SelectedMonth}" />
+                <ComboBox Width="100" ItemsSource="{Binding Years}" SelectedItem="{Binding SelectedYear}" />
+                <Button Padding="8,6"
+                        Command="{Binding NextPeriodCommand}"
+                        ToolTip.Tip="Próximo mês"
+                        AutomationProperties.Name="Próximo mês">
+                    <ui:FASymbolIcon Symbol="ChevronRight" FontSize="16" />
+                </Button>
+            </StackPanel>
+
+            <controls:Notice Kind="Warning"
+                             Title="Nenhuma empresa cadastrada"
+                             Message="Cadastre uma empresa para escolher a empresa e a competência do fechamento."
+                             IsVisible="{Binding HasNoCompanies}">
+                <controls:IconButton Symbol="Home"
+                                     Content="Ir para Empresas"
+                                     Command="{Binding OpenCompaniesCommand}" />
+            </controls:Notice>
+        </Grid>
+    </Border>
+</UserControl>

@@ -1,0 +1,136 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:ContabilDesk.UI.Controls"
+             xmlns:vm="using:ContabilDesk.UI.ViewModels"
+             x:Class="ContabilDesk.UI.Views.DocumentsView"
+             x:DataType="vm:DocumentsViewModel">
+
+    <controls:PageContainer>
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" RowSpacing="16">
+            <StackPanel Spacing="4">
+                <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding Subtitle}"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           IsVisible="{Binding HasCompany}" />
+            </StackPanel>
+
+            <controls:Notice Grid.Row="1"
+                             Kind="Info"
+                             Title="Nenhuma empresa selecionada"
+                             Message="Escolha a empresa na barra acima para ver e enviar os arquivos da competência."
+                             IsVisible="{Binding HasNoCompany}" />
+
+            <controls:FileDropZone Grid.Row="1"
+                                   Title="Arraste os arquivos aqui"
+                                   Description="XML de notas fiscais, extratos OFX ou PDF, holerites em PDF e a planilha de lançamentos da folha. Os originais não são alterados."
+                                   ButtonText="Selecionar arquivos"
+                                   SelectCommand="{Binding SelectFilesCommand}"
+                                   DropCommand="{Binding DropFilesCommand}"
+                                   IsEnabled="{Binding CanAddFiles}"
+                                   IsVisible="{Binding HasCompany}" />
+
+            <CheckBox Grid.Row="2"
+                      Content="Mostrar lixeira"
+                      IsChecked="{Binding ShowTrash}"
+                      IsVisible="{Binding HasCompany}" />
+
+            <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="16" IsVisible="{Binding HasRows}">
+                <CheckBox Content="Selecionar todos" IsChecked="{Binding AllSelected}" />
+                <TextBlock Text="{Binding SelectionText}"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           IsVisible="{Binding HasSelection}" />
+                <controls:IconButton Symbol="MoveToFolder"
+                                     Content="Mover para outra competência"
+                                     Command="{Binding MoveSelectedCommand}"
+                                     IsVisible="{Binding CanTrashSelection}" />
+                <controls:IconButton Symbol="Delete"
+                                     Content="Mover para a lixeira"
+                                     Command="{Binding TrashSelectedCommand}"
+                                     IsVisible="{Binding CanTrashSelection}" />
+                <controls:IconButton Symbol="Undo"
+                                     Content="Restaurar"
+                                     Command="{Binding RestoreSelectedCommand}"
+                                     IsVisible="{Binding CanRestoreSelection}" />
+                <controls:IconButton Symbol="Cancel"
+                                     Content="Limpar seleção"
+                                     Command="{Binding ClearSelectionCommand}"
+                                     IsVisible="{Binding HasSelection}" />
+            </StackPanel>
+
+            <DataGrid Grid.Row="4"
+                      ItemsSource="{Binding Rows}"
+                      IsVisible="{Binding HasRows}"
+                      AutoGenerateColumns="False"
+                      IsReadOnly="True"
+                      CanUserSortColumns="True"
+                      CanUserResizeColumns="True"
+                      GridLinesVisibility="Horizontal"
+                      FrozenColumnCount="1"
+                      SelectionMode="Single">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="Ações" Width="150" CanUserSort="False">
+                        <DataTemplate x:DataType="vm:DocumentRowViewModel">
+                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="8,0" VerticalAlignment="Center">
+                                <CheckBox MinWidth="0"
+                                          IsChecked="{Binding IsSelected}"
+                                          ToolTip.Tip="Selecionar o arquivo"
+                                          AutomationProperties.Name="Selecionar o arquivo" />
+                                <controls:IconOnlyButton Symbol="MoveToFolder" Label="Mover para outra competência" Command="{Binding MoveCommand}" IsVisible="{Binding IsNotTrashed}" />
+                                <controls:IconOnlyButton Symbol="Delete" Label="Mover para a lixeira" Command="{Binding TrashCommand}" IsVisible="{Binding IsNotTrashed}" />
+                                <controls:IconOnlyButton Symbol="Undo" Label="Restaurar arquivo" Command="{Binding RestoreCommand}" IsVisible="{Binding IsTrashed}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Arquivo" Width="*" MinWidth="220" SortMemberPath="Name">
+                        <DataTemplate x:DataType="vm:DocumentRowViewModel">
+                            <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding Name}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Tipo" Width="150" SortMemberPath="KindText">
+                        <DataTemplate x:DataType="vm:DocumentRowViewModel">
+                            <TextBlock Text="{Binding KindText}" VerticalAlignment="Center" Margin="12,0" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Tamanho" Width="100" SortMemberPath="Document.Size">
+                        <DataTemplate x:DataType="vm:DocumentRowViewModel">
+                            <TextBlock Text="{Binding SizeText}" VerticalAlignment="Center" Margin="12,0" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Enviado em" Width="150" SortMemberPath="Document.UploadedAt">
+                        <DataTemplate x:DataType="vm:DocumentRowViewModel">
+                            <TextBlock Text="{Binding UploadedText}" VerticalAlignment="Center" Margin="12,0" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Status" Width="130" SortMemberPath="StatusText">
+                        <DataTemplate x:DataType="vm:DocumentRowViewModel">
+                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="12,0" VerticalAlignment="Center">
+                                <controls:KindIcon Kind="{Binding StatusKind}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Validação" Width="*" MinWidth="220" SortMemberPath="Message">
+                        <DataTemplate x:DataType="vm:DocumentRowViewModel">
+                            <TextBlock Text="{Binding Message}" ToolTip.Tip="{Binding Message}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <controls:Notice Grid.Row="4"
+                             Kind="Info"
+                             Title="Nenhum arquivo enviado"
+                             Message="Arraste os arquivos para a área acima ou use o botão Selecionar arquivos."
+                             IsVisible="{Binding ShowEmptyNotice}"
+                             VerticalAlignment="Top" />
+
+            <controls:Notice Grid.Row="4"
+                             Kind="Info"
+                             Title="A lixeira está vazia"
+                             Message="Os arquivos movidos para a lixeira aparecem aqui e podem ser restaurados."
+                             IsVisible="{Binding ShowEmptyTrashNotice}"
+                             VerticalAlignment="Top" />
+        </Grid>
+    </controls:PageContainer>
+</UserControl>

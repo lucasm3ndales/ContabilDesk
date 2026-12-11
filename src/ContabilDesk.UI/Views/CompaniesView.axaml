@@ -1,0 +1,178 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:controls="using:ContabilDesk.UI.Controls"
+             xmlns:vm="using:ContabilDesk.UI.ViewModels"
+             x:Class="ContabilDesk.UI.Views.CompaniesView"
+             x:DataType="vm:CompaniesViewModel">
+
+    <Grid>
+        <controls:PageContainer IsVisible="{Binding IsListing}">
+        <Grid RowDefinitions="Auto,Auto,*">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <controls:IconButton Grid.Column="1"
+                                     Classes="accent"
+                                     Symbol="Add"
+                                     Content="Nova empresa"
+                                     Command="{Binding NewCompanyCommand}" />
+            </Grid>
+
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="12" Margin="0,24,0,16">
+                <TextBox Width="340"
+                         PlaceholderText="Buscar por razão social ou CNPJ"
+                         Text="{Binding SearchText}" />
+                <ComboBox Width="200"
+                          ItemsSource="{Binding RegimeFilters}"
+                          SelectedItem="{Binding SelectedRegimeFilter}" />
+                <CheckBox Content="Mostrar inativas" IsChecked="{Binding ShowInactive}" />
+            </StackPanel>
+
+
+            <DataGrid Grid.Row="2"
+                      ItemsSource="{Binding Rows}"
+                      IsVisible="{Binding HasRows}"
+                      AutoGenerateColumns="False"
+                      IsReadOnly="True"
+                      CanUserSortColumns="True"
+                      CanUserResizeColumns="True"
+                      GridLinesVisibility="Horizontal"
+                      FrozenColumnCount="1"
+                      SelectionMode="Single">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="Ações" Width="104" CanUserSort="False">
+                        <DataTemplate x:DataType="vm:CompanyRowViewModel">
+                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="8,0" VerticalAlignment="Center">
+                                <controls:IconOnlyButton Symbol="Edit" Label="Editar empresa" Command="{Binding EditCommand}" />
+                                <controls:IconOnlyButton Symbol="BlockContact" Label="Inativar empresa" Command="{Binding ToggleActiveCommand}" IsVisible="{Binding IsActive}" />
+                                <controls:IconOnlyButton Symbol="Undo" Label="Reativar empresa" Command="{Binding ToggleActiveCommand}" IsVisible="{Binding !IsActive}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Razão social" Width="*" MinWidth="220" SortMemberPath="LegalName">
+                        <DataTemplate x:DataType="vm:CompanyRowViewModel">
+                            <TextBlock Text="{Binding LegalName}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="CNPJ" Width="190" SortMemberPath="CnpjText">
+                        <DataTemplate x:DataType="vm:CompanyRowViewModel">
+                            <TextBlock Text="{Binding CnpjText}" VerticalAlignment="Center" Margin="12,0" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Regime" Width="150" SortMemberPath="Regime">
+                        <DataTemplate x:DataType="vm:CompanyRowViewModel">
+                            <TextBlock Text="{Binding Regime}" VerticalAlignment="Center" Margin="12,0" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Situação" Width="100" SortMemberPath="Situation">
+                        <DataTemplate x:DataType="vm:CompanyRowViewModel">
+                            <TextBlock Text="{Binding Situation}" VerticalAlignment="Center" Margin="12,0" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <controls:Notice Grid.Row="2"
+                             Kind="Info"
+                             Title="Nenhuma empresa cadastrada"
+                             Message="Cadastre a primeira empresa para começar o fechamento do mês."
+                             IsVisible="{Binding ShowNoCompaniesNotice}"
+                             VerticalAlignment="Top"
+                             Margin="0,24,0,0" />
+
+            <controls:Notice Grid.Row="2"
+                             Kind="Info"
+                             Title="Nenhuma empresa encontrada"
+                             Message="Ajuste a busca ou os filtros para ver outras empresas."
+                             IsVisible="{Binding ShowNoResultsNotice}"
+                             VerticalAlignment="Top"
+                             Margin="0,24,0,0" />
+        </Grid>
+
+        </controls:PageContainer>
+
+        <controls:PageContainer MaxContentWidth="520" IsVisible="{Binding IsEditing}">
+        <Grid RowDefinitions="Auto,*">
+            <StackPanel Spacing="12">
+                <controls:IconButton Classes="ghost"
+                                     Symbol="Back"
+                                     Content="Voltar para Empresas"
+                                     IsCancel="True"
+                                     HorizontalAlignment="Left"
+                                     Margin="-12,0,0,0"
+                                     Command="{Binding BackCommand}" />
+
+                <StackPanel Spacing="6" x:DataType="vm:CompanyFormViewModel" DataContext="{Binding Form}">
+                    <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+                    <controls:RequiredHint />
+                </StackPanel>
+            </StackPanel>
+
+            <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
+                <StackPanel Spacing="20">
+
+                    <StackPanel Spacing="20" x:DataType="vm:CompanyFormViewModel" DataContext="{Binding Form}">
+                        <controls:FormField Label="CNPJ" IsRequired="True" Error="{Binding CnpjError}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBox Text="{Binding CnpjText}" PlaceholderText="00.000.000/0000-00" controls:TextMask.Pattern="AA.AAA.AAA/AAAA-00" />
+                                <controls:IconButton Grid.Column="1"
+                                                     Margin="8,0,0,0"
+                                                     Symbol="Find"
+                                                     Content="{Binding LookupText}"
+                                                     Command="{Binding LookupCommand}"
+                                                     ToolTip.Tip="Preenche os campos vazios com os dados da Receita Federal" />
+                            </Grid>
+                        </controls:FormField>
+
+                        <controls:Notice Kind="{Binding LookupKind}"
+                                         Title="{Binding LookupTitle}"
+                                         Message="{Binding LookupMessage}"
+                                         IsVisible="{Binding HasLookupNotice}" />
+
+                        <controls:FormField Label="Razão social" IsRequired="True" Error="{Binding LegalNameError}">
+                            <TextBox Text="{Binding LegalName}" MaxLength="150" />
+                        </controls:FormField>
+
+                        <controls:FormField Label="Regime tributário" IsRequired="True" Error="{Binding RegimeError}">
+                            <ComboBox HorizontalAlignment="Stretch"
+                                      PlaceholderText="Selecione o regime"
+                                      ItemsSource="{Binding RegimeOptions}"
+                                      SelectedItem="{Binding SelectedRegime}" />
+                        </controls:FormField>
+
+                        <controls:FormField Label="Anexo do Simples Nacional" IsVisible="{Binding IsSimplesNacional}">
+                            <ComboBox HorizontalAlignment="Stretch"
+                                      ItemsSource="{Binding AnnexOptions}"
+                                      SelectedItem="{Binding SelectedAnnex}" />
+                        </controls:FormField>
+
+                        <controls:FormField Label="RBT12 (receita bruta dos últimos 12 meses)"
+                                            IsVisible="{Binding IsSimplesNacional}"
+                                            Error="{Binding Rbt12Error}">
+                            <TextBox Text="{Binding Rbt12Text}" PlaceholderText="0,00" controls:NumberMask.Kind="Money">
+                                <TextBox.InnerLeftContent>
+                                    <TextBlock Text="R$" VerticalAlignment="Center" Margin="10,0,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </TextBox.InnerLeftContent>
+                            </TextBox>
+                        </controls:FormField>
+
+                        <controls:FormField Label="Presunção do lucro"
+                                            IsVisible="{Binding IsLucroPresumido}"
+                                            Error="{Binding PresumedProfitRateError}">
+                            <TextBox Text="{Binding PresumedProfitRateText}" PlaceholderText="0" controls:NumberMask.Kind="Percent">
+                                <TextBox.InnerRightContent>
+                                    <TextBlock Text="%" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </TextBox.InnerRightContent>
+                            </TextBox>
+                        </controls:FormField>
+
+                        <CheckBox Content="Empresa ativa" IsChecked="{Binding IsActive}" IsVisible="{Binding !IsNew}" />
+                    </StackPanel>
+
+                    <controls:IconButton Classes="accent" Symbol="Save" Content="Salvar" IsDefault="True" HorizontalAlignment="Left" Command="{Binding SaveCommand}" />
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+        </controls:PageContainer>
+    </Grid>
+</UserControl>

@@ -1,0 +1,97 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:ContabilDesk.UI.Controls"
+             xmlns:vm="using:ContabilDesk.UI.ViewModels"
+             x:Class="ContabilDesk.UI.Views.JournalView"
+             x:DataType="vm:JournalViewModel">
+
+    <controls:PageContainer>
+        <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="16">
+            <StackPanel Spacing="4">
+                <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding Subtitle}"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           IsVisible="{Binding HasCompany}" />
+            </StackPanel>
+
+            <controls:Notice Grid.Row="1"
+                             Kind="Info"
+                             Title="Nenhuma empresa selecionada"
+                             Message="Escolha a empresa na barra acima para ver os lançamentos da competência."
+                             IsVisible="{Binding HasNoCompany}" />
+
+            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="16" IsVisible="{Binding HasCompany}">
+                <CheckBox Content="Somente os não confirmados" IsChecked="{Binding OnlyPending}" />
+                <TextBlock Text="{Binding Summary}"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+
+            <DataGrid Grid.Row="3"
+                      ItemsSource="{Binding Rows}"
+                      IsVisible="{Binding HasRows}"
+                      AutoGenerateColumns="False"
+                      IsReadOnly="True"
+                      CanUserSortColumns="True"
+                      CanUserResizeColumns="True"
+                      GridLinesVisibility="Horizontal"
+                      FrozenColumnCount="1"
+                      SelectionMode="Single">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="Ações" Width="80" CanUserSort="False">
+                        <DataTemplate x:DataType="vm:JournalRowViewModel">
+                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="8,0" VerticalAlignment="Center">
+                                <controls:IconOnlyButton Symbol="Accept" Label="Confirmar lançamento" Command="{Binding ConfirmCommand}" IsVisible="{Binding IsNotReviewed}" />
+                                <controls:IconOnlyButton Symbol="Undo" Label="Desfazer a confirmação" Command="{Binding UnconfirmCommand}" IsVisible="{Binding IsReviewed}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Data" Width="110" SortMemberPath="Entry.Date">
+                        <DataTemplate x:DataType="vm:JournalRowViewModel">
+                            <TextBlock Text="{Binding DateText}" VerticalAlignment="Center" Margin="12,0" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Débito" Width="*" MinWidth="200" SortMemberPath="DebitText">
+                        <DataTemplate x:DataType="vm:JournalRowViewModel">
+                            <TextBlock Text="{Binding DebitText}" ToolTip.Tip="{Binding DebitText}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Crédito" Width="*" MinWidth="200" SortMemberPath="CreditText">
+                        <DataTemplate x:DataType="vm:JournalRowViewModel">
+                            <TextBlock Text="{Binding CreditText}" ToolTip.Tip="{Binding CreditText}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Valor" Width="140" SortMemberPath="Entry.Amount">
+                        <DataTemplate x:DataType="vm:JournalRowViewModel">
+                            <TextBlock Text="{Binding AmountText}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="12,0" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Histórico" Width="*" MinWidth="240" SortMemberPath="Description">
+                        <DataTemplate x:DataType="vm:JournalRowViewModel">
+                            <TextBlock Text="{Binding Description}" ToolTip.Tip="{Binding Description}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Situação" Width="120" SortMemberPath="StatusText">
+                        <DataTemplate x:DataType="vm:JournalRowViewModel">
+                            <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" Margin="12,0" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <controls:Notice Grid.Row="3"
+                             Kind="Info"
+                             Title="Nenhum lançamento sugerido"
+                             Message="Envie o extrato na tela Competência e clique em Conciliar na tela Extrato bancário. Os lançamentos sugeridos aparecem aqui."
+                             IsVisible="{Binding ShowEmptyNotice}"
+                             VerticalAlignment="Top" />
+
+            <controls:Notice Grid.Row="3"
+                             Kind="Success"
+                             Title="Tudo confirmado"
+                             Message="Todos os lançamentos desta competência foram confirmados."
+                             IsVisible="{Binding ShowNoResultsNotice}"
+                             VerticalAlignment="Top" />
+        </Grid>
+    </controls:PageContainer>
+</UserControl>

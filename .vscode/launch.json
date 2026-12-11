@@ -1,0 +1,25 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "ContabilDesk",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/src/ContabilDesk.UI/bin/Debug/net10.0/ContabilDesk.UI.dll",
+      "cwd": "${workspaceFolder}/src/ContabilDesk.UI",
+      "console": "internalConsole",
+      "stopAtEntry": false
+    },
+    {
+      "name": "ContabilDesk (Release)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-release",
+      "program": "${workspaceFolder}/src/ContabilDesk.UI/bin/Release/net10.0/ContabilDesk.UI.dll",
+      "cwd": "${workspaceFolder}/src/ContabilDesk.UI",
+      "console": "internalConsole",
+      "stopAtEntry": false
+    }
+  ]
+}

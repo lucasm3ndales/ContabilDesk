@@ -1,0 +1,128 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:ui="using:FluentAvalonia.UI.Controls"
+        xmlns:vm="using:ContabilDesk.UI.ViewModels"
+        xmlns:views="using:ContabilDesk.UI.Views"
+        mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="760"
+        x:Class="ContabilDesk.UI.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Width="1280" Height="760"
+        MinWidth="800" MinHeight="500"
+        WindowStartupLocation="CenterScreen"
+        Icon="/Assets/icon-dark.png"
+        Title="ContabilDesk">
+
+    <Grid>
+    <ui:FANavigationView x:Name="Navigation"
+                         PaneDisplayMode="Left"
+                         IsPaneOpen="{Binding IsPaneOpen, Mode=TwoWay}"
+                         OpenPaneLength="260"
+                         CompactPaneLength="48"
+                         IsPaneToggleButtonVisible="False"
+                         IsSettingsVisible="False"
+                         ItemInvoked="OnNavigationItemInvoked"
+                         IsBackButtonVisible="False">
+        <ui:FANavigationView.PaneCustomContent>
+            <StackPanel Margin="0,4,0,8">
+                <Button Classes="pane"
+                        Width="40"
+                        HorizontalAlignment="Left"
+                        HorizontalContentAlignment="Center"
+                        Command="{Binding ToggleSidebarCommand}"
+                        ToolTip.Tip="{Binding SidebarToggleTip}"
+                        AutomationProperties.Name="{Binding SidebarToggleTip}">
+                    <ui:FASymbolIcon Symbol="GlobalNavigationButton" FontSize="16" />
+                </Button>
+            </StackPanel>
+        </ui:FANavigationView.PaneCustomContent>
+
+        <ui:FANavigationView.MenuItems>
+            <ui:FANavigationViewItemHeader Content="Cadastros" />
+            <ui:FANavigationViewItem Content="Empresas" Tag="companies" IsSelected="True">
+                <ui:FANavigationViewItem.IconSource><ui:FASymbolIconSource Symbol="Home" /></ui:FANavigationViewItem.IconSource>
+            </ui:FANavigationViewItem>
+            <ui:FANavigationViewItem Content="Certificados">
+                <ui:FANavigationViewItem.IconSource><ui:FASymbolIconSource Symbol="ProtectedDocument" /></ui:FANavigationViewItem.IconSource>
+            </ui:FANavigationViewItem>
+            <ui:FANavigationViewItemHeader Content="Fechamento do mês" />
+            <ui:FANavigationViewItem Content="Competência" Tag="period">
+                <ui:FANavigationViewItem.IconSource><ui:FASymbolIconSource Symbol="Calendar" /></ui:FANavigationViewItem.IconSource>
+            </ui:FANavigationViewItem>
+            <ui:FANavigationViewItem Content="Busca de notas" Tag="closing">
+                <ui:FANavigationViewItem.IconSource><ui:FASymbolIconSource Symbol="CloudDownload" /></ui:FANavigationViewItem.IconSource>
+            </ui:FANavigationViewItem>
+            <ui:FANavigationViewItem Content="Notas fiscais" Tag="invoices">
+                <ui:FANavigationViewItem.IconSource><ui:FASymbolIconSource Symbol="Document" /></ui:FANavigationViewItem.IconSource>
+            </ui:FANavigationViewItem>
+            <ui:FANavigationViewItem Content="Extrato bancário" Tag="statement">
+                <ui:FANavigationViewItem.IconSource><ui:FASymbolIconSource Symbol="List" /></ui:FANavigationViewItem.IconSource>
+            </ui:FANavigationViewItem>
+            <ui:FANavigationViewItem Content="Lançamentos" Tag="journal">
+                <ui:FANavigationViewItem.IconSource><ui:FASymbolIconSource Symbol="Calculator" /></ui:FANavigationViewItem.IconSource>
+            </ui:FANavigationViewItem>
+            <ui:FANavigationViewItem Content="Folha" Tag="closing">
+                <ui:FANavigationViewItem.IconSource><ui:FASymbolIconSource Symbol="People" /></ui:FANavigationViewItem.IconSource>
+            </ui:FANavigationViewItem>
+            <ui:FANavigationViewItem Content="Pendências" Tag="closing">
+                <ui:FANavigationViewItem.IconSource><ui:FASymbolIconSource Symbol="Important" /></ui:FANavigationViewItem.IconSource>
+            </ui:FANavigationViewItem>
+            <ui:FANavigationViewItem Content="Obrigações" Tag="closing">
+                <ui:FANavigationViewItem.IconSource><ui:FASymbolIconSource Symbol="Clipboard" /></ui:FANavigationViewItem.IconSource>
+            </ui:FANavigationViewItem>
+        </ui:FANavigationView.MenuItems>
+
+        <ui:FANavigationView.FooterMenuItems>
+            <ui:FANavigationViewItemHeader Content="Sistema" />
+            <ui:FANavigationViewItem Content="Histórico e lixeira">
+                <ui:FANavigationViewItem.IconSource><ui:FASymbolIconSource Symbol="Clock" /></ui:FANavigationViewItem.IconSource>
+            </ui:FANavigationViewItem>
+            <ui:FANavigationViewItem Content="Configurações">
+                <ui:FANavigationViewItem.IconSource><ui:FASymbolIconSource Symbol="Settings" /></ui:FANavigationViewItem.IconSource>
+            </ui:FANavigationViewItem>
+            <ui:FANavigationViewItem Content="Tema claro" Tag="theme" SelectsOnInvoked="False"
+                                     IsVisible="{Binding IsDarkTheme}"
+                                     ToolTip.Tip="{Binding ThemeToggleTip}"
+                                     AutomationProperties.Name="{Binding ThemeToggleTip}">
+                <ui:FANavigationViewItem.IconSource><ui:FASymbolIconSource Symbol="WeatherSunny" /></ui:FANavigationViewItem.IconSource>
+            </ui:FANavigationViewItem>
+            <ui:FANavigationViewItem Content="Tema escuro" Tag="theme" SelectsOnInvoked="False"
+                                     IsVisible="{Binding !IsDarkTheme}"
+                                     ToolTip.Tip="{Binding ThemeToggleTip}"
+                                     AutomationProperties.Name="{Binding ThemeToggleTip}">
+                <ui:FANavigationViewItem.IconSource><ui:FASymbolIconSource Symbol="WeatherMoon" /></ui:FANavigationViewItem.IconSource>
+            </ui:FANavigationViewItem>
+        </ui:FANavigationView.FooterMenuItems>
+
+
+        <Grid RowDefinitions="Auto,*">
+            <Border MinHeight="56"
+                    BorderThickness="0,0,0,1"
+                    BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <Panel VerticalAlignment="Center" IsVisible="{Binding ShowSelectionBar}">
+                        <views:SelectionBarView DataContext="{Binding SelectionBar}" />
+                    </Panel>
+                    <views:NotificationBellView Grid.Column="1"
+                                                DataContext="{Binding NotificationCenter}"
+                                                VerticalAlignment="Center"
+                                                Margin="8,0,28,0" />
+                </Grid>
+            </Border>
+            <ContentControl Grid.Row="1" Content="{Binding CurrentPage}" />
+        </Grid>
+    </ui:FANavigationView>
+
+    <TextBlock Text="{Binding AppInfo}"
+               FontSize="12"
+               FontWeight="Medium"
+               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+               HorizontalAlignment="Right"
+               VerticalAlignment="Bottom"
+               Margin="0,0,14,10"
+               IsHitTestVisible="False" />
+
+    <views:NotificationOverlayView DataContext="{Binding NotificationCenter}" />
+    </Grid>
+</Window>
