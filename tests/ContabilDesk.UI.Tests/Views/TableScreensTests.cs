@@ -69,7 +69,7 @@ public sealed class TableScreensTests : IDisposable
         return window;
     }
 
-    private async Task FillPeriodAsync()
+    private async Task FillPeriodAsync(bool withUnknownMovement = false)
     {
         var company = await _context.AddCompanyAsync();
         await _context.Selection.InitializeAsync();
@@ -77,7 +77,9 @@ public sealed class TableScreensTests : IDisposable
         await _context.Documents.ActivateAsync();
         var statement = Path.Combine(_folder, "extrato.ofx");
         await File.WriteAllTextAsync(statement, InvoiceSamples.Ofx(Enumerable.Range(1, 12)
-            .Select(number => ("202611" + number.ToString("00"), $"-{number}.00", $"F{number}", $"TARIFA {number}")).ToArray()));
+            .Select(number => ("202611" + number.ToString("00"), $"-{number}.00", $"F{number}", $"TARIFA {number}"))
+            .Concat(withUnknownMovement ? [("20261120", "-90.00", "F99", "COMPRA AVULSA")] : Array.Empty<(string, string, string, string)>())
+            .ToArray()));
         var invoice = Path.Combine(_folder, "nota.xml");
         await File.WriteAllTextAsync(invoice, InvoiceSamples.Nfe());
         await _context.Documents.AddFilesAsync([statement, invoice]);
@@ -116,6 +118,8 @@ public sealed class TableScreensTests : IDisposable
 
         var clear = Visible<IconButton>(toolbar).Single(button => Equals(button.Content, "Limpar filtros"));
         clear.IsEffectivelyEnabled.Should().BeFalse($"there is nothing to clear yet in {view.GetType().Name}");
+        var unsort = Visible<IconButton>(toolbar).Single(button => Equals(button.Content, "Limpar ordenação"));
+        unsort.IsEffectivelyEnabled.Should().BeFalse($"nothing is sorted yet in {view.GetType().Name}");
         var dates = Visible<DatePickerBox>(toolbar);
         var hasDates = view is DocumentsView or InvoicesView or StatementView or JournalView;
         dates.Should().HaveCount(hasDates ? 2 : 0, $"the screen {view.GetType().Name} filters by date only when its rows have one");
@@ -134,7 +138,7 @@ public sealed class TableScreensTests : IDisposable
     [AvaloniaFact]
     public async Task EveryListScreen_HasSearchFirstPagerAboveAndSortableColumns()
     {
-        await FillPeriodAsync();
+        await FillPeriodAsync(withUnknownMovement: true);
         var window = await OpenAsync();
         AssertTableStandard(Visible<CompaniesView>(window).Single());
 
@@ -150,6 +154,9 @@ public sealed class TableScreensTests : IDisposable
         await _context.MainWindow.NavigateAsync(PageKeys.Journal, "Lançamentos");
         Render();
         AssertTableStandard(Visible<JournalView>(window).Single());
+        await _context.MainWindow.NavigateAsync(PageKeys.Issues, "Pendências");
+        Render();
+        AssertTableStandard(Visible<IssuesView>(window).Single());
 
         await _context.MainWindow.NavigateAsync(PageKeys.Settings, "Configurações");
         Render();
@@ -255,6 +262,80 @@ public sealed class TableScreensTests : IDisposable
         ClearButton(window).IsEffectivelyEnabled.Should().BeFalse();
     }
 
+    private static void AssertFormReady(Window window)
+    {
+        Visible<FormField>(window).Should().NotBeEmpty();
+        Visible<IconButton>(window).Select(button => button.Content as string).Should().Contain("Salvar").And.Contain(text => text!.StartsWith("Voltar para "));
+        Visible<DataGrid>(window).Should().BeEmpty();
+    }
+
+    [AvaloniaFact]
+    public async Task ManualWorkScreens_OpenAndCloseWithoutBindingErrors()
+    {
+        var sink = new CapturingSink();
+        var previous = Logger.Sink;
+        Logger.Sink = sink;
+
+        try
+        {
+            await FillPeriodAsync(withUnknownMovement: true);
+            var window = await OpenAsync();
+
+            await _context.MainWindow.NavigateAsync(PageKeys.Statement, "Extrato bancário");
+            Render();
+            await _context.Statement.Rows[0].ClassifyCommand.ExecuteAsync(null);
+            Render();
+            AssertFormReady(window);
+            await _context.Statement.BackCommand.ExecuteAsync(null);
+            Render();
+
+            await _context.MainWindow.NavigateAsync(PageKeys.Journal, "Lançamentos");
+            Render();
+            await _context.Journal.Rows[0].EditCommand.ExecuteAsync(null);
+            Render();
+            AssertFormReady(window);
+            Visible<SearchSelect>(window).Where(box => box.ItemsSource == _context.Journal.Form!.Accounts).Should().OnlyContain(box => box.SelectedItem != null).And.HaveCount(2);
+            await _context.Journal.BackCommand.ExecuteAsync(null);
+            Render();
+
+            await _context.MainWindow.NavigateAsync(PageKeys.Issues, "Pendências");
+            Render();
+            var revised = Visible<CheckBox>(Visible<DataGrid>(window).Single()).First();
+            var reviewedRow = _context.Issues.Rows[0];
+            Click(window, revised);
+            _context.Issues.Rows[0].Should().BeSameAs(reviewedRow);
+            reviewedRow.IsReviewed.Should().BeTrue();
+            revised.IsChecked.Should().BeTrue();
+            _context.Issues.Rows[0].OpenCommand.Execute(null);
+            Render();
+            AssertFormReady(window);
+            await _context.Issues.BackCommand.ExecuteAsync(null);
+            Render();
+
+            await _context.MainWindow.NavigateAsync(PageKeys.Invoices, "Notas fiscais");
+            Render();
+            _context.Invoices.Rows[0].OpenCommand.Execute(null);
+            Render();
+            var detail = Visible<InvoicesView>(window).Single();
+            var grid = Visible<DataGrid>(detail).Single();
+            var table = TableSort.GetTable(grid)!;
+            Visible<TablePager>(detail).Single().Table.Should().BeSameAs(table);
+            grid.Columns.Should().OnlyContain(column => table.CanSort(column.SortMemberPath));
+            grid.Columns.Sum(column => column.ActualWidth).Should().BeLessThanOrEqualTo(grid.Bounds.Width + 1);
+            _context.Invoices.Detail!.CloseCommand.Execute(null);
+            Render();
+
+            await _context.MainWindow.NavigateAsync(PageKeys.Companies, "Empresas");
+            Render();
+        }
+        finally
+        {
+            Logger.Sink = previous;
+        }
+
+        sink.Errors.Should().BeEmpty();
+    }
+
     [AvaloniaFact]
     public async Task Calendar_OpensOnTheMonthOfTheListedRows()
     {
@@ -316,6 +397,11 @@ public sealed class TableScreensTests : IDisposable
         var icon = header.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Single(path => path.Name == "SortIcon");
         icon.IsVisible.Should().BeTrue();
         icon.Data.Should().NotBeNull();
+
+        Click(window, Visible<IconButton>(window).Single(button => Equals(button.Content, "Limpar ordenação")));
+
+        _context.Companies.Rows.Select(row => row.LegalName).Should().Equal(ascending);
+        Header(window, "Razão social").Classes.Should().NotContain(TableSort.AscendingClass).And.NotContain(TableSort.DescendingClass);
     }
 
     [AvaloniaFact]

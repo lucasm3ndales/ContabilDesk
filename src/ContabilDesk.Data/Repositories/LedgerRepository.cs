@@ -35,7 +35,14 @@ public sealed class LedgerRepository(IDbContextFactory<ContabilDeskContext> cont
     {
         await using var context = await contextFactory.CreateDbContextAsync();
         return await context.JournalEntries.AnyAsync(entry => entry.DebitAccount == accountCode || entry.CreditAccount == accountCode)
-            || await context.StatementEntries.AnyAsync(entry => entry.AccountCode == accountCode);
+            || await context.StatementEntries.AnyAsync(entry => entry.AccountCode == accountCode)
+            || await context.Companies.AnyAsync(company => company.BankAccountCode == accountCode);
+    }
+
+    public async Task<int> CountCompaniesAsync(string accountCode)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync();
+        return await context.Companies.CountAsync(company => company.IsActive && company.BankAccountCode == accountCode);
     }
 
     public async Task ApplyAsync(LedgerChanges changes)

@@ -110,7 +110,7 @@
             </StackPanel>
 
             <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
-                <StackPanel Spacing="20">
+                <StackPanel Spacing="20" Margin="0,0,16,0">
 
                     <StackPanel Spacing="20" x:DataType="vm:CompanyFormViewModel" DataContext="{Binding Form}">
                         <controls:FormField Label="CNPJ" IsRequired="True" Error="{Binding CnpjError}">
@@ -166,6 +166,12 @@
                                     <TextBlock Text="%" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                 </TextBox.InnerRightContent>
                             </TextBox>
+                        </controls:FormField>
+
+                        <controls:FormField Label="Conta do banco nos lançamentos">
+                            <controls:SearchSelect HorizontalAlignment="Stretch"
+                                      ItemsSource="{Binding BankAccountOptions}"
+                                      SelectedItem="{Binding SelectedBankAccount}" />
                         </controls:FormField>
 
                         <CheckBox Content="Empresa ativa" IsChecked="{Binding IsActive}" IsVisible="{Binding !IsNew}" />

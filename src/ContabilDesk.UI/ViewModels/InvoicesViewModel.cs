@@ -3,6 +3,7 @@ using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using ContabilDesk.Core.Entities;
 using ContabilDesk.Core.Invoices;
+using ContabilDesk.Core.Issues;
 using ContabilDesk.Core.Periods;
 using ContabilDesk.Core.Selection;
 using ContabilDesk.UI.Services;
@@ -13,6 +14,7 @@ public sealed partial class InvoicesViewModel(
     WorkSelection selection,
     PeriodService periods,
     InvoiceService invoices,
+    IssueService issueService,
     IDialogService dialogs) : PageViewModel
 {
     private const int MaxListedIssues = 3;
@@ -58,8 +60,19 @@ public sealed partial class InvoicesViewModel(
     [ObservableProperty]
     private DirectionOption _selectedDirectionFilter = DirectionOption.Any;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsListing))]
+    [NotifyPropertyChangedFor(nameof(IsShowingDetail))]
+    private InvoiceDetailViewModel? _detail;
+
+    public bool IsListing => Detail is null;
+
+    public bool IsShowingDetail => Detail is not null;
+
     public override Task ActivateAsync()
     {
+        Detail = null;
+
         if (!_isSubscribed)
         {
             selection.Changed += OnSelectionChanged;
@@ -92,7 +105,7 @@ public sealed partial class InvoicesViewModel(
             {
                 var period = await periods.EnsureAsync(company.Id, selection.Period);
                 listed = await invoices.ListAsync(period.Id);
-                issues = (await invoices.ListIssuesAsync(period.Id)).Where(issue => !issue.IsReviewed && issue.Area == IssueArea.Fiscal).ToList();
+                issues = (await issueService.ListAsync(period.Id)).Where(issue => !issue.IsReviewed && issue.Area == IssueArea.Fiscal).ToList();
             }
             catch (Exception exception)
             {
@@ -115,7 +128,7 @@ public sealed partial class InvoicesViewModel(
         _listedCount = listed.Count;
         Table.Load(listed
             .Where(invoice => SelectedDirectionFilter.Value is null || invoice.Direction == SelectedDirectionFilter.Value)
-            .Select(invoice => new InvoiceRowViewModel(invoice)));
+            .Select(invoice => new InvoiceRowViewModel(invoice, Open)));
 
         var incoming = listed.Where(invoice => invoice.Direction == InvoiceDirection.Incoming).ToList();
         var outgoing = listed.Where(invoice => invoice.Direction == InvoiceDirection.Outgoing).ToList();
@@ -156,7 +169,13 @@ public sealed partial class InvoicesViewModel(
         IssuesMessage = string.Join('\n', lines);
     }
 
-    private void OnSelectionChanged() => ApplyFilter();
+    private void Open(InvoiceRowViewModel row) => Detail = new InvoiceDetailViewModel(row, () => Detail = null);
+
+    private void OnSelectionChanged()
+    {
+        Detail = null;
+        ApplyFilter();
+    }
 
     partial void OnSelectedDirectionFilterChanged(DirectionOption value) => ApplyFilter();
 

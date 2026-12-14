@@ -7,7 +7,7 @@ public enum RuleDirection
     Debit
 }
 
-public sealed record Account(string Code, string Name);
+public sealed record Account(string Code, string Name, bool IsActive = true);
 
 public sealed record ClassificationRule(string Keyword, RuleDirection Direction, string AccountCode);
 

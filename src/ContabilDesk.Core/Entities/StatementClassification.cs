@@ -5,5 +5,6 @@ public enum StatementClassification
     None,
     CustomerReceipt,
     SupplierPayment,
-    Rule
+    Rule,
+    Manual
 }

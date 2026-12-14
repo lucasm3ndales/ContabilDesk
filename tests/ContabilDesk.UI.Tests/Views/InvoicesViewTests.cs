@@ -55,7 +55,7 @@ public sealed class InvoicesViewTests : IDisposable
         window.GetVisualDescendants().OfType<InvoicesView>().Should().ContainSingle();
         window.GetVisualDescendants().OfType<FANavigationView>().Single()
             .SelectedItem.Should().BeOfType<FANavigationViewItem>().Which.Tag.Should().Be(PageKeys.Invoices);
-        window.GetVisualDescendants().OfType<InvoicesView>().Single().GetVisualDescendants().OfType<PageContainer>().Should().ContainSingle();
+        window.GetVisualDescendants().OfType<InvoicesView>().Single().GetVisualDescendants().OfType<PageContainer>().Where(page => page.IsEffectivelyVisible).Should().ContainSingle();
     }
 
     [AvaloniaFact]
@@ -69,13 +69,13 @@ public sealed class InvoicesViewTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task WithInvoices_ShowsTheTableWithoutActionsColumnAndNoNotice()
+    public async Task WithInvoices_ShowsTheTableWithTheItemsActionAndNoNotice()
     {
         var window = await ShowAsync(InvoiceSamples.Nfe(number: 1), InvoiceSamples.Nfe(number: 2, issuerCnpj: InvoiceSamples.OtherCnpj, recipientCnpj: InvoiceSamples.CompanyCnpj));
 
         var grid = window.GetVisualDescendants().OfType<InvoicesView>().Single().GetVisualDescendants().OfType<DataGrid>().Single();
         grid.IsEffectivelyVisible.Should().BeTrue();
-        grid.Columns.Select(column => column.Header).Should().Equal("Operação", "Tipo", "Nº / série", "Emissão", "Emitente", "Destinatário", "Valor", "Impostos", "Itens");
+        grid.Columns.Select(column => column.Header).Should().Equal("Ações", "Operação", "Tipo", "Nº / série", "Emissão", "Emitente", "Destinatário", "Valor", "Impostos");
         PageNotices(window).Should().BeEmpty();
     }
 

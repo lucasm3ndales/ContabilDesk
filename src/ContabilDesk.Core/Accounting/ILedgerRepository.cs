@@ -12,5 +12,7 @@ public interface ILedgerRepository
 
     Task<bool> HasEntriesAsync(string accountCode);
 
+    Task<int> CountCompaniesAsync(string accountCode);
+
     Task ApplyAsync(LedgerChanges changes);
 }

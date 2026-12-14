@@ -8,5 +8,6 @@ public static class PageKeys
     public const string Journal = "journal";
     public const string Period = "period";
     public const string Settings = "settings";
+    public const string Issues = "issues";
     public const string Closing = "closing";
 }

@@ -180,3 +180,23 @@ Registro cronológico do **porquê** das escolhas. O resumo operacional (o que f
 - **Colunas**: as de Notas fiscais e Lançamentos foram estreitadas para caber na janela padrão; "Número / série" virou "Nº / série".
 - **Limpar filtros**: um botão único na barra, em todas as listagens, volta busca, período e opções da tela ao padrão (inclusive "Mostrar lixeira" e "Mostrar inativas"). Não mexe em ordenação nem em registros por página. Não pede confirmação, porque não se perde nada. Substituiu o "X" do período.
 
+## Trabalho manual: pendências, classificação e lançamentos (2026-12-13)
+
+Fecha os itens de código das etapas 3 e 4.
+
+- **O que foi feito à mão nunca é desfeito pelo aplicativo**: conciliar de novo mantém a classificação manual, o lançamento ajustado e o confirmado, e as pendências revisadas ou com observação. Só o que ninguém tocou é recalculado.
+- **Movimento classificado à mão**: nova situação `Manual`; a classificação mostrada é o nome da conta. O lançamento sugerido é refeito na hora e a pendência de "sem classificação" sai. A conta do banco não pode ser escolhida. "Desfazer" volta a "sem classificação", com confirmação.
+- **Lançamento ajustado**: editar débito, crédito, histórico ou observação deixa o lançamento como "Ajustado" (`IsSuggested = false`). "Desfazer o ajuste" volta à sugestão, com confirmação. Confirmado não se edita; é preciso desfazer a confirmação.
+- **Mover o arquivo do extrato** é recusado enquanto houver lançamento confirmado, ajustado ou movimento classificado à mão, para não perder trabalho em silêncio.
+- **Pendência**: passou a guardar o movimento de origem (`StatementEntryId`), para sair quando ele é classificado. Pendências de arquivos na lixeira não aparecem. Não há exclusão: marca-se "Revisado".
+- **Conta do banco por empresa** (`Company.BankAccountCode`): vazia usa a conta das Configurações. Conta usada assim não pode ser inativada nem ter o código alterado; se estiver inativa, conciliar é recusado com a explicação.
+- **Itens da nota**: tela de consulta aberta pela lista. A coluna "Itens" saiu da lista, para caber a coluna de ações.
+- **Formulários sobre tabelas do fechamento**: base única (`FormPageViewModel`) com "Voltar", "Salvar" e a pergunta de descarte. O formulário fica preso ao registro aberto, mesmo que a empresa ou a competência mude na barra.
+- **Copiar para consultar fora do app**: o detalhe da nota copia a **chave de acesso**, que é o que os portais de NF-e e da NFS-e nacional pedem; o número sozinho se repete entre emitentes e séries. A NFS-e municipal (ABRASF) não tem chave (o código guardado é interno e não aparece na tela), então ali se copia o número. A confirmação fica no próprio botão, para não encher o histórico.
+- **Marcar não move a linha**: nas Pendências a ordem é por gravidade e data, sem separar as revisadas, e marcar "Revisado" atualiza só aquela linha. Com "Somente em aberto" ligado, a recém-marcada fica visível (dá para desmarcar) até o filtro mudar ou a tela ser reaberta.
+
+## Listas de escolha com busca (2026-12-14)
+
+- **`SearchSelect`** substitui o `ComboBox` onde as opções são registros que crescem: empresa (barra do topo) e conta (empresa, classificar, editar lançamento, contas dos lançamentos, regra). A busca ignora maiúsculas e acentos; empresa também é achada pelo CNPJ sem máscara. Vale sempre nesses campos, mesmo com poucos registros, para o comportamento não mudar com o tempo.
+- É um componente próprio (botão com lista suspensa), não o `AutoCompleteBox`, que aceita texto livre e deixaria o campo sem registro escolhido.
+

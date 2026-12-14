@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ContabilDesk.Core.Accounting;
@@ -15,8 +14,9 @@ public sealed partial class StatementViewModel(
     WorkSelection selection,
     PeriodService periods,
     ReconciliationService reconciliation,
+    IAccountingTablesProvider tablesProvider,
     IDialogService dialogs,
-    NotificationService notifications) : PageViewModel
+    NotificationService notifications) : FormPageViewModel<ClassificationFormViewModel>(dialogs)
 {
     private TableViewModel<StatementRowViewModel>? _table;
     private int _toggledCount;
@@ -70,6 +70,7 @@ public sealed partial class StatementViewModel(
             _isSubscribed = true;
         }
 
+        Form = null;
         return RefreshAsync();
     }
 
@@ -118,7 +119,7 @@ public sealed partial class StatementViewModel(
         _hasEntries = listed.Count > 0;
         var toggled = listed.Where(entry => !OnlyUnclassified || entry.Classification == StatementClassification.None).ToList();
         _toggledCount = toggled.Count;
-        Table.Load(toggled.Select(entry => new StatementRowViewModel(entry)));
+        Table.Load(toggled.Select(entry => new StatementRowViewModel(entry, OpenClassificationAsync, UnclassifyAsync)));
 
         var credits = listed.Where(entry => entry.Kind == StatementEntryKind.Credit).Sum(entry => entry.Amount);
         var debits = listed.Where(entry => entry.Kind == StatementEntryKind.Debit).Sum(entry => entry.Amount);
@@ -157,7 +158,7 @@ public sealed partial class StatementViewModel(
         }
         catch (AccountingTablesException exception)
         {
-            await dialogs.ShowErrorAsync("Revise as configurações", exception.Message);
+            await Dialogs.ShowErrorAsync("Revise as configurações", exception.Message);
             return;
         }
         catch (Exception exception)
@@ -174,6 +175,94 @@ public sealed partial class StatementViewModel(
             summary.Unclassified == 0 ? NotificationKind.Success : NotificationKind.Warning,
             "Conciliação concluída",
             $"{summary.Total} movimento(s): {summary.CustomerReceipts} recebimento(s), {summary.SupplierPayments} pagamento(s), {summary.ByRule} por regra, {summary.Unclassified} sem classificação. {summary.JournalEntries} lançamento(s) sugerido(s).");
+        await RefreshAsync();
+    }
+
+    protected override async Task SaveAsync()
+    {
+        if (Form is not { } form)
+        {
+            return;
+        }
+
+        try
+        {
+            var result = await reconciliation.ClassifyAsync(form.Company, form.Period, form.Row.Entry.Id, form.SelectedAccount?.Code ?? string.Empty);
+
+            if (!result.IsSuccess)
+            {
+                form.AccountError = result.Errors.FirstOrDefault(error => error.Field == nameof(StatementEntry.AccountCode))?.Message;
+
+                if (form.AccountError is null)
+                {
+                    await notifications.PublishAsync(NotificationKind.Warning, "Movimento não classificado", result.Errors[0].Message);
+                }
+
+                return;
+            }
+        }
+        catch (AccountingTablesException exception)
+        {
+            await Dialogs.ShowErrorAsync("Revise as configurações", exception.Message);
+            return;
+        }
+        catch (Exception exception)
+        {
+            await FailAsync(exception, "Não foi possível classificar o movimento.");
+            return;
+        }
+
+        Form = null;
+        await notifications.PublishAsync(NotificationKind.Success, "Movimento classificado", $"{form.Description} · {form.SelectedAccount!.Label}");
+        await RefreshAsync();
+    }
+
+    private async Task OpenClassificationAsync(StatementRowViewModel row)
+    {
+        if (selection.Company is not { } company || _period is not { } period)
+        {
+            return;
+        }
+
+        try
+        {
+            var tables = await tablesProvider.LoadAsync();
+            Form = new ClassificationFormViewModel(company, period, row, AccountOption.List(tables.Accounts, row.Entry.AccountCode), Subtitle);
+        }
+        catch (AccountingTablesException exception)
+        {
+            await Dialogs.ShowErrorAsync("Revise as configurações", exception.Message);
+        }
+        catch (Exception exception)
+        {
+            await FailAsync(exception, "Não foi possível abrir o movimento.");
+        }
+    }
+
+    private async Task UnclassifyAsync(StatementRowViewModel row)
+    {
+        if (_period is not { } period
+            || !await Dialogs.ConfirmAsync("Desfazer a classificação?", $"A conta escolhida à mão para \"{row.Description}\" e o lançamento sugerido serão removidos.", "Desfazer", "Manter"))
+        {
+            return;
+        }
+
+        try
+        {
+            var result = await reconciliation.UnclassifyAsync(period, row.Entry.Id);
+
+            if (!result.IsSuccess)
+            {
+                await notifications.PublishAsync(NotificationKind.Warning, "Classificação mantida", result.Errors[0].Message);
+                return;
+            }
+        }
+        catch (Exception exception)
+        {
+            await FailAsync(exception, "Não foi possível desfazer a classificação.");
+            return;
+        }
+
         await RefreshAsync();
     }
 
@@ -208,12 +297,6 @@ public sealed partial class StatementViewModel(
             OnPropertyChanged(nameof(ShowNoMatchesNotice));
         };
         return table;
-    }
-
-    private Task FailAsync(Exception exception, string message)
-    {
-        Trace.TraceError(exception.ToString());
-        return dialogs.ShowErrorAsync("Algo deu errado", $"{message} Tente novamente; se o problema continuar, feche e abra o aplicativo.");
     }
 
     partial void OnOnlyUnclassifiedChanged(bool value) => ApplyFilter();

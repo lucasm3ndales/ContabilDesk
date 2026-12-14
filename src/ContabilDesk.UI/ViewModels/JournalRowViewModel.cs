@@ -9,7 +9,9 @@ public sealed partial class JournalRowViewModel(
     string debitText,
     string creditText,
     Func<JournalRowViewModel, Task> confirm,
-    Func<JournalRowViewModel, Task> unconfirm)
+    Func<JournalRowViewModel, Task> unconfirm,
+    Func<JournalRowViewModel, Task> edit,
+    Func<JournalRowViewModel, Task> restore)
 {
     public JournalEntry Entry { get; } = entry;
 
@@ -29,11 +31,19 @@ public sealed partial class JournalRowViewModel(
 
     public bool IsNotReviewed => !Entry.IsReviewed;
 
-    public string StatusText => Entry.IsReviewed ? "Confirmado" : "Sugerido";
+    public bool IsAdjusted => !Entry.IsSuggested && !Entry.IsReviewed;
+
+    public string StatusText => Entry.IsReviewed ? "Confirmado" : Entry.IsSuggested ? "Sugerido" : "Ajustado";
 
     [RelayCommand]
     private Task Confirm() => confirm(this);
 
     [RelayCommand]
     private Task Unconfirm() => unconfirm(this);
+
+    [RelayCommand]
+    private Task Edit() => edit(this);
+
+    [RelayCommand]
+    private Task Restore() => restore(this);
 }

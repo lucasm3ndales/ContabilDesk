@@ -16,6 +16,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly InvoicesViewModel _invoices;
     private readonly StatementViewModel _statement;
     private readonly JournalViewModel _journal;
+    private readonly IssuesViewModel _issues;
     private readonly SettingsViewModel _preferences;
 
     public MainWindowViewModel(
@@ -29,7 +30,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         StatementViewModel statement,
         JournalViewModel journal,
         SettingsViewModel preferences,
-        NotificationCenterViewModel notificationCenter)
+        NotificationCenterViewModel notificationCenter,
+        IssuesViewModel issues)
     {
         _themeService = themeService;
         _settings = settings;
@@ -39,6 +41,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _invoices = invoices;
         _statement = statement;
         _journal = journal;
+        _issues = issues;
         _preferences = preferences;
         _currentPage = companies;
         SelectionBar = selectionBar;
@@ -83,6 +86,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             PageKeys.Invoices => _invoices,
             PageKeys.Statement => _statement,
             PageKeys.Journal => _journal,
+            PageKeys.Issues => _issues,
             PageKeys.Settings => _preferences,
             PageKeys.Closing => new PlaceholderPageViewModel(title ?? string.Empty, requiresSelection: true),
             _ => new PlaceholderPageViewModel(title ?? string.Empty)

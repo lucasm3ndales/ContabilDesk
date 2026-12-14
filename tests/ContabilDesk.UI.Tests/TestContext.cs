@@ -3,6 +3,7 @@ using ContabilDesk.Core.Entities;
 using ContabilDesk.Core.Accounting;
 using ContabilDesk.Core.Documents;
 using ContabilDesk.Core.Invoices;
+using ContabilDesk.Core.Issues;
 using ContabilDesk.Core.Notifications;
 using ContabilDesk.Core.Periods;
 using ContabilDesk.Core.Selection;
@@ -23,8 +24,8 @@ public sealed class TestContext
         SelectionBar = new SelectionBarViewModel(Selection, CompanyService, new FixedTimeProvider(Now));
         Notifications = new NotificationService(NotificationRepository, new FixedTimeProvider(Now));
         NotificationCenter = new NotificationCenterViewModel(Notifications, Dialogs, new FixedTimeProvider(Now));
-        Companies = new CompaniesViewModel(CompanyService, Lookup, Settings, Dialogs, Notifications);
         Ledger = new LedgerService(LedgerRepository, AccountingFiles);
+        Companies = new CompaniesViewModel(CompanyService, Lookup, Settings, Dialogs, Notifications, Ledger);
         Preferences = new SettingsViewModel(Ledger, Settings, new AppFolders("/dados", "/saidas"), FilePicker, Dialogs, Notifications);
         var periods = new PeriodService(PeriodRepository);
         InvoiceService = new InvoiceService(InvoiceRepository, IssueRepository, DocumentRepository, DocumentStorage, new FixedTimeProvider(Now));
@@ -37,10 +38,12 @@ public sealed class TestContext
             FilePicker,
             Dialogs,
             Notifications);
-        Invoices = new InvoicesViewModel(Selection, periods, InvoiceService, Dialogs);
-        Statement = new StatementViewModel(Selection, periods, Reconciliation, Dialogs, Notifications);
-        Journal = new JournalViewModel(Selection, periods, Reconciliation, AccountingTables, Dialogs);
-        MainWindow = new MainWindowViewModel(Theme, Settings, Selection, SelectionBar, Companies, Documents, Invoices, Statement, Journal, Preferences, NotificationCenter);
+        IssueService = new IssueService(IssueRepository, DocumentRepository);
+        Invoices = new InvoicesViewModel(Selection, periods, InvoiceService, IssueService, Dialogs);
+        Statement = new StatementViewModel(Selection, periods, Reconciliation, AccountingTables, Dialogs, Notifications);
+        Journal = new JournalViewModel(Selection, periods, Reconciliation, AccountingTables, Dialogs, Notifications);
+        Issues = new IssuesViewModel(Selection, periods, IssueService, Dialogs, Notifications);
+        MainWindow = new MainWindowViewModel(Theme, Settings, Selection, SelectionBar, Companies, Documents, Invoices, Statement, Journal, Preferences, NotificationCenter, Issues);
     }
 
     public FakeCompanyRepository Repository { get; } = new();
@@ -84,6 +87,10 @@ public sealed class TestContext
     public StatementViewModel Statement { get; }
 
     public JournalViewModel Journal { get; }
+
+    public IssueService IssueService { get; }
+
+    public IssuesViewModel Issues { get; }
 
     public FakeSettingStore Settings { get; } = new();
 

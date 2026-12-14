@@ -283,4 +283,213 @@ public sealed class ReconciliationServiceTests : IDisposable
 
         summary.Should().Be(new ReconciliationSummary(0, 0, 0, 0, 0, 0, 0));
     }
+
+    private async Task<StatementEntry> ImportUnknownAsync()
+    {
+        await ImportAsync(InvoiceSamples.Ofx(("20261110", "-90.00", "A1", "COMPRA AVULSA")));
+        await RunAsync();
+        return Entry("COMPRA AVULSA");
+    }
+
+    private Task<Core.Companies.SaveResult> ClassifyAsync(int entryId, string account = FakeAccountingTablesProvider.Rent) =>
+        _reconciliation.ClassifyAsync(_company, _period, entryId, account);
+
+    [Fact]
+    public async Task Classify_ByHandCreatesTheEntryAndSettlesTheIssue()
+    {
+        var movement = await ImportUnknownAsync();
+        _issues.Stored.Should().ContainSingle().Which.StatementEntryId.Should().Be(movement.Id);
+
+        var result = await ClassifyAsync(movement.Id);
+
+        result.IsSuccess.Should().BeTrue();
+        var stored = Entry("COMPRA AVULSA");
+        (stored.Classification, stored.Category, stored.AccountCode).Should().Be((StatementClassification.Manual, "Aluguel", FakeAccountingTablesProvider.Rent));
+        var journal = _journal.Stored.Should().ContainSingle().Subject;
+        (journal.DebitAccount, journal.CreditAccount, journal.Amount).Should().Be((FakeAccountingTablesProvider.Rent, FakeAccountingTablesProvider.Bank, 90m));
+        _issues.Stored.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("9.9.9")]
+    [InlineData(FakeAccountingTablesProvider.Bank)]
+    public async Task Classify_RefusesAccountsThatCannotBeUsed(string account)
+    {
+        var movement = await ImportUnknownAsync();
+
+        var result = await ClassifyAsync(movement.Id, account);
+
+        result.Errors.Should().ContainSingle().Which.Field.Should().Be(nameof(StatementEntry.AccountCode));
+        _journal.Stored.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Run_KeepsWhatWasClassifiedByHand()
+    {
+        var movement = await ImportUnknownAsync();
+        await ClassifyAsync(movement.Id);
+
+        var summary = await RunAsync();
+
+        summary.Unclassified.Should().Be(0);
+        Entry("COMPRA AVULSA").Classification.Should().Be(StatementClassification.Manual);
+        _journal.Stored.Should().ContainSingle();
+        _issues.Stored.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Unclassify_RemovesTheEntryAndRaisesTheIssueAgain()
+    {
+        var movement = await ImportUnknownAsync();
+        await ClassifyAsync(movement.Id);
+
+        var result = await _reconciliation.UnclassifyAsync(_period, movement.Id);
+
+        result.IsSuccess.Should().BeTrue();
+        Entry("COMPRA AVULSA").Classification.Should().Be(StatementClassification.None);
+        _journal.Stored.Should().BeEmpty();
+        _issues.Stored.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Classify_AndUnclassifyRefuseWhileTheEntryIsConfirmed()
+    {
+        var movement = await ImportUnknownAsync();
+        await ClassifyAsync(movement.Id);
+        await _reconciliation.ConfirmAsync(_journal.Stored.Single().Id, true);
+
+        var classified = await ClassifyAsync(movement.Id, FakeAccountingTablesProvider.BankFees);
+        var unclassified = await _reconciliation.UnclassifyAsync(_period, movement.Id);
+
+        classified.Errors.Should().ContainSingle().Which.Message.Should().Contain("confirmado");
+        unclassified.IsSuccess.Should().BeFalse();
+        Entry("COMPRA AVULSA").AccountCode.Should().Be(FakeAccountingTablesProvider.Rent);
+    }
+
+    [Theory]
+    [InlineData(true, "")]
+    [InlineData(false, "Falar com o cliente")]
+    public async Task Run_DoesNotRepeatAnIssueThatWasAlreadyHandled(bool isReviewed, string note)
+    {
+        await ImportUnknownAsync();
+        var issue = (await _issues.ListAsync(_period.Id)).Single();
+        issue.IsReviewed = isReviewed;
+        issue.Note = note;
+        await _issues.UpdateAsync(issue);
+
+        await RunAsync();
+
+        _issues.Stored.Should().ContainSingle().Which.Note.Should().Be(note);
+    }
+
+    [Fact]
+    public async Task Edit_MarksTheEntryAsAdjustedAndRunDoesNotDuplicateIt()
+    {
+        await ImportAsync(InvoiceSamples.Ofx(("20261105", "-25.00", "A1", "TARIFA MENSAL")));
+        await RunAsync();
+        var original = _journal.Stored.Single();
+
+        var result = await _reconciliation.EditAsync(original.Id, FakeAccountingTablesProvider.Rent, FakeAccountingTablesProvider.Bank, " Tarifa do mês ", "conferido");
+        await RunAsync();
+
+        result.IsSuccess.Should().BeTrue();
+        var entry = _journal.Stored.Should().ContainSingle().Subject;
+        (entry.DebitAccount, entry.Description, entry.Note, entry.IsSuggested).Should().Be((FakeAccountingTablesProvider.Rent, "Tarifa do mês", "conferido", false));
+    }
+
+    [Fact]
+    public async Task Edit_WithoutChangesKeepsTheSuggestion()
+    {
+        await ImportAsync(InvoiceSamples.Ofx(("20261105", "-25.00", "A1", "TARIFA MENSAL")));
+        await RunAsync();
+        var original = _journal.Stored.Single();
+
+        await _reconciliation.EditAsync(original.Id, original.DebitAccount, original.CreditAccount, original.Description, original.Note);
+
+        _journal.Stored.Single().IsSuggested.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("", FakeAccountingTablesProvider.Bank, "x", nameof(JournalEntry.DebitAccount))]
+    [InlineData(FakeAccountingTablesProvider.Rent, "9.9.9", "x", nameof(JournalEntry.CreditAccount))]
+    [InlineData(FakeAccountingTablesProvider.Bank, FakeAccountingTablesProvider.Bank, "x", nameof(JournalEntry.CreditAccount))]
+    [InlineData(FakeAccountingTablesProvider.Rent, FakeAccountingTablesProvider.Bank, " ", nameof(JournalEntry.Description))]
+    public async Task Edit_ValidatesAccountsAndDescription(string debit, string credit, string description, string field)
+    {
+        await ImportAsync(InvoiceSamples.Ofx(("20261105", "-25.00", "A1", "TARIFA MENSAL")));
+        await RunAsync();
+
+        var result = await _reconciliation.EditAsync(_journal.Stored.Single().Id, debit, credit, description, string.Empty);
+
+        result.Errors.Should().ContainSingle().Which.Field.Should().Be(field);
+        _journal.Stored.Single().IsSuggested.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Restore_BringsTheSuggestionBack()
+    {
+        await ImportAsync(InvoiceSamples.Ofx(("20261105", "-25.00", "A1", "TARIFA MENSAL")));
+        await RunAsync();
+        await _reconciliation.EditAsync(_journal.Stored.Single().Id, FakeAccountingTablesProvider.Rent, FakeAccountingTablesProvider.Bank, "Outro", string.Empty);
+
+        var result = await _reconciliation.RestoreAsync(_company, _period, _journal.Stored.Single().Id);
+
+        result.IsSuccess.Should().BeTrue();
+        var entry = _journal.Stored.Should().ContainSingle().Subject;
+        (entry.DebitAccount, entry.IsSuggested).Should().Be((FakeAccountingTablesProvider.BankFees, true));
+    }
+
+    [Fact]
+    public async Task Run_UsesTheBankAccountOfTheCompany()
+    {
+        _company.BankAccountCode = FakeAccountingTablesProvider.Customers;
+        await ImportAsync(InvoiceSamples.Ofx(("20261105", "-25.00", "A1", "TARIFA MENSAL")));
+
+        await RunAsync();
+
+        _journal.Stored.Single().CreditAccount.Should().Be(FakeAccountingTablesProvider.Customers);
+    }
+
+    [Fact]
+    public async Task Run_StopsWhenTheCompanyBankAccountCannotBeUsed()
+    {
+        _company.BankAccountCode = "9.9.9";
+        await ImportAsync(InvoiceSamples.Ofx(("20261105", "-25.00", "A1", "TARIFA MENSAL")));
+
+        var run = async () => await RunAsync();
+
+        await run.Should().ThrowAsync<AccountingTablesException>().WithMessage("*cadastro da empresa*");
+        _journal.Stored.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Move_IsRefusedWhileThereIsManualWork()
+    {
+        var movement = await ImportUnknownAsync();
+        var statementService = new StatementService(_statements, _journal, _issues, _documents, _storage, new FixedTimeProvider(Now));
+        var document = (await _documents.ListAsync(_period.Id, trashedOnly: false)).Single();
+        var free = await statementService.CheckMoveAsync(document);
+        await ClassifyAsync(movement.Id);
+        var classified = await statementService.CheckMoveAsync(document);
+        await _reconciliation.EditAsync(_journal.Stored.Single().Id, FakeAccountingTablesProvider.Rent, FakeAccountingTablesProvider.Bank, "Ajuste", string.Empty);
+        var adjusted = await statementService.CheckMoveAsync(document);
+
+        free.Should().BeNull();
+        classified.Should().Contain("classificado(s) à mão");
+        adjusted.Should().Contain("ajustado(s) à mão");
+    }
+
+    [Fact]
+    public async Task Classify_SettlesAnIssueRecordedBeforeItKnewTheMovement()
+    {
+        var movement = await ImportUnknownAsync();
+        var issue = (await _issues.ListAsync(_period.Id)).Single();
+        issue.StatementEntryId = null;
+        await _issues.UpdateAsync(issue);
+
+        await ClassifyAsync(movement.Id);
+
+        _issues.Stored.Should().BeEmpty();
+    }
 }

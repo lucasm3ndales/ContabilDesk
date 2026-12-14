@@ -69,13 +69,13 @@
                     </ItemsControl>
                 </ScrollViewer>
 
-                <StackPanel Grid.Row="1" Spacing="8" Margin="24,48,24,0" HorizontalAlignment="Center" VerticalAlignment="Top" IsVisible="{Binding IsEmpty}">
-                    <ui:FASymbolIcon Symbol="Alert" FontSize="32" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                    <TextBlock Text="Nenhuma notificação" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                    <TextBlock Text="Os avisos do sistema aparecem aqui."
-                               HorizontalAlignment="Center"
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                </StackPanel>
+                <controls:Notice Grid.Row="1"
+                                 Kind="Info"
+                                 Margin="16"
+                                 VerticalAlignment="Top"
+                                 Title="Nenhuma notificação"
+                                 Message="Os avisos do sistema aparecem aqui."
+                                 IsVisible="{Binding IsEmpty}" />
             </Grid>
         </Border>
 

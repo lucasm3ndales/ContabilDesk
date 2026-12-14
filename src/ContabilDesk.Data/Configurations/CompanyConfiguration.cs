@@ -1,3 +1,4 @@
+using ContabilDesk.Core.Accounting;
 using ContabilDesk.Core.Companies;
 using ContabilDesk.Core.Entities;
 using ContabilDesk.Core.Validation;
@@ -24,5 +25,6 @@ internal sealed class CompanyConfiguration : IEntityTypeConfiguration<Company>
 
         builder.Property(company => company.PresumedProfitRate).HasPrecision(5, 2);
         builder.Property(company => company.Rbt12).HasPrecision(18, 2);
+        builder.Property(company => company.BankAccountCode).IsRequired().HasMaxLength(LedgerService.CodeMaxLength);
     }
 }

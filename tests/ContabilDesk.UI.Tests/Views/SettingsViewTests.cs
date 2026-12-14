@@ -98,7 +98,9 @@ public class SettingsViewTests
         _context.Preferences.Rules.Single(row => row.Keyword == "ALUGUEL").EditCommand.Execute(null);
         Render();
 
-        var combos = Visible<ComboBox>(window).Select(combo => combo.SelectedItem?.ToString()).ToList();
+        var combos = Visible<ComboBox>(window).Select(combo => combo.SelectedItem?.ToString())
+            .Concat(Visible<SearchSelect>(window).Select(select => select.SelectedItem?.ToString()))
+            .ToList();
 
         combos.Should().Contain("Débito (saída de dinheiro)").And.Contain($"{FakeAccountingTablesProvider.Rent} · Aluguel");
     }
@@ -108,7 +110,7 @@ public class SettingsViewTests
     {
         var window = await OpenAsync();
         SelectTab(window, 3);
-        var before = Visible<ComboBox>(window).Select(combo => combo.SelectedItem?.ToString()).ToList();
+        var before = Visible<SearchSelect>(window).Select(select => select.Text).ToList();
         _context.Preferences.NewAccountCommand.Execute(null);
         Render();
         var form = (AccountFormViewModel)_context.Preferences.Form!;
@@ -118,8 +120,8 @@ public class SettingsViewTests
         await _context.Preferences.SaveCommand.ExecuteAsync(null);
         Render();
 
-        before.Should().HaveCount(3).And.NotContainNulls();
-        Visible<ComboBox>(window).Select(combo => combo.SelectedItem?.ToString()).Should().Equal(before);
+        before.Should().HaveCount(3).And.OnlyContain(text => text.Contains(" · "));
+        Visible<SearchSelect>(window).Select(select => select.Text).Should().Equal(before);
         _context.Preferences.HasPostingChanges.Should().BeFalse();
     }
 

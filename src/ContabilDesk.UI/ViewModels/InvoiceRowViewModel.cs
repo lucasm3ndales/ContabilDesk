@@ -1,9 +1,10 @@
+using CommunityToolkit.Mvvm.Input;
 using ContabilDesk.Core.Entities;
 using ContabilDesk.Core.Validation;
 
 namespace ContabilDesk.UI.ViewModels;
 
-public sealed class InvoiceRowViewModel(Invoice invoice)
+public sealed partial class InvoiceRowViewModel(Invoice invoice, Action<InvoiceRowViewModel> open)
 {
     public Invoice Invoice { get; } = invoice;
 
@@ -31,6 +32,9 @@ public sealed class InvoiceRowViewModel(Invoice invoice)
     public string TaxText => MoneyText.Format(TaxAmount);
 
     public string ItemsText => Invoice.Items.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    [RelayCommand]
+    private void Open() => open(this);
 
     private static string Describe(string name, string cnpj) => cnpj.Length == 0
         ? "Pessoa física ou consumidor"

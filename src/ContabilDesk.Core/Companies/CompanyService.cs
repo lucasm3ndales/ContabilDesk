@@ -1,5 +1,6 @@
 using System.Globalization;
 using ContabilDesk.Core.Entities;
+using ContabilDesk.Core.Search;
 using ContabilDesk.Core.Validation;
 
 namespace ContabilDesk.Core.Companies;
@@ -21,7 +22,7 @@ public sealed class CompanyService(ICompanyRepository repository)
             .Where(company => terms.Length == 0
                 || terms.All(term => ContainsText(company.LegalName, term))
                 || (searchCnpj.Length > 0 && company.Cnpj.Contains(searchCnpj, StringComparison.Ordinal)))
-            .OrderBy(company => company.LegalName, StringComparer.Create(CultureInfo.CurrentCulture, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace))
+            .OrderBy(company => company.LegalName, TextSearch.CreateOrder())
             .ToList();
     }
 

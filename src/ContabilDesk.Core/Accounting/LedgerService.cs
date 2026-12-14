@@ -1,5 +1,6 @@
 using ContabilDesk.Core.Companies;
 using ContabilDesk.Core.Entities;
+using ContabilDesk.Core.Search;
 
 namespace ContabilDesk.Core.Accounting;
 
@@ -34,7 +35,7 @@ public sealed class LedgerService(ILedgerRepository repository, IAccountingFiles
             .ToList();
 
         return new AccountingTables(
-            accounts.Select(account => new Account(account.Code, account.Name)).ToList(),
+            accounts.Select(account => new Account(account.Code, account.Name, account.IsActive)).ToList(),
             posting.Bank,
             posting.Customers,
             posting.Suppliers,
@@ -74,7 +75,7 @@ public sealed class LedgerService(ILedgerRepository repository, IAccountingFiles
         return (await repository.ListAccountsAsync())
             .Where(account => account.IsActive != filter.InactiveOnly)
             .Where(account => Matches(terms, $"{account.Code} {account.Name}"))
-            .OrderBy(account => account.Code, StringComparer.Ordinal)
+            .OrderBy(account => account.Code, TextSearch.CreateOrder())
             .ToList();
     }
 
@@ -86,7 +87,7 @@ public sealed class LedgerService(ILedgerRepository repository, IAccountingFiles
         return (await repository.ListRulesAsync())
             .Where(rule => rule.IsActive != filter.InactiveOnly)
             .Where(rule => Matches(terms, $"{rule.Keyword} {rule.AccountCode} {names.GetValueOrDefault(rule.AccountCode)}"))
-            .OrderBy(rule => TextNormalizer.Normalize(rule.Keyword), StringComparer.Ordinal)
+            .OrderBy(rule => rule.Keyword, TextSearch.CreateOrder())
             .ThenBy(rule => rule.Id)
             .ToList();
     }
@@ -162,6 +163,13 @@ public sealed class LedgerService(ILedgerRepository repository, IAccountingFiles
             if (account.Code == posting.Bank || account.Code == posting.Customers || account.Code == posting.Suppliers)
             {
                 return Refuse($"A conta {account.Code} é usada nos lançamentos. Escolha outra na aba Contas dos lançamentos antes de inativar.");
+            }
+
+            var companies = await repository.CountCompaniesAsync(account.Code);
+
+            if (companies > 0)
+            {
+                return Refuse($"A conta {account.Code} é a conta do banco de {companies} empresa(s). Altere o cadastro dessas empresas antes de inativar.");
             }
 
             var rules = (await repository.ListRulesAsync()).Count(rule => rule.IsActive && rule.AccountCode == account.Code);

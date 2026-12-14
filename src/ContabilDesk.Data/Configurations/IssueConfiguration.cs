@@ -18,9 +18,12 @@ internal sealed class IssueConfiguration : IEntityTypeConfiguration<Issue>
         builder.Property(issue => issue.Description).IsRequired().HasMaxLength(500);
         builder.Property(issue => issue.Note).IsRequired().HasMaxLength(500);
 
+        builder.Ignore(issue => issue.IsUntouched);
+
         builder.HasIndex(issue => issue.PeriodId);
 
         builder.HasOne<Period>().WithMany().HasForeignKey(issue => issue.PeriodId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Document>().WithMany().HasForeignKey(issue => issue.DocumentId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<StatementEntry>().WithMany().HasForeignKey(issue => issue.StatementEntryId).OnDelete(DeleteBehavior.SetNull);
     }
 }

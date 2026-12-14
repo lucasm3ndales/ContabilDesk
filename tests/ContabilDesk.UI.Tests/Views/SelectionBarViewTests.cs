@@ -3,6 +3,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AwesomeAssertions;
+using ContabilDesk.UI.Controls;
 using ContabilDesk.UI.ViewModels;
 using ContabilDesk.UI.Views;
 
@@ -21,7 +22,7 @@ public class SelectionBarViewTests
         await _context.MainWindow.NavigateAsync(PageKeys.Period, "Competência");
         Dispatcher.UIThread.RunJobs();
         var combos = window.GetVisualDescendants().OfType<SelectionBarView>().Single().GetVisualDescendants().OfType<ComboBox>().ToList();
-        return (window, combos[1], combos[2]);
+        return (window, combos[0], combos[1]);
     }
 
     private static async Task SettleAsync()
@@ -31,6 +32,23 @@ public class SelectionBarViewTests
             await Task.Delay(20, Xunit.TestContext.Current.CancellationToken);
             Dispatcher.UIThread.RunJobs();
         }
+    }
+
+    [AvaloniaFact]
+    public async Task CompanyIsChosenInAListWithSearch()
+    {
+        var (window, _, _) = await ShowAsync();
+
+        var company = window.GetVisualDescendants().OfType<SelectionBarView>().Single().GetVisualDescendants().OfType<SearchSelect>().Single();
+
+        var before = company.Text;
+
+        company.SelectedItem = _context.SelectionBar.Companies.Single();
+        await SettleAsync();
+
+        company.ItemsSource.Should().BeSameAs(_context.SelectionBar.Companies);
+        before.Should().Be("Selecione a empresa");
+        company.Text.Should().StartWith(_context.Selection.Company!.LegalName);
     }
 
     [AvaloniaFact]
