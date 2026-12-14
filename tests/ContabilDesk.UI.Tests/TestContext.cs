@@ -6,6 +6,7 @@ using ContabilDesk.Core.Invoices;
 using ContabilDesk.Core.Notifications;
 using ContabilDesk.Core.Periods;
 using ContabilDesk.Core.Selection;
+using ContabilDesk.UI.Services;
 using ContabilDesk.UI.ViewModels;
 using ContabilDesk.Tests.Shared;
 
@@ -22,7 +23,9 @@ public sealed class TestContext
         SelectionBar = new SelectionBarViewModel(Selection, CompanyService, new FixedTimeProvider(Now));
         Notifications = new NotificationService(NotificationRepository, new FixedTimeProvider(Now));
         NotificationCenter = new NotificationCenterViewModel(Notifications, Dialogs, new FixedTimeProvider(Now));
-        Companies = new CompaniesViewModel(CompanyService, Lookup, Dialogs, Notifications);
+        Companies = new CompaniesViewModel(CompanyService, Lookup, Settings, Dialogs, Notifications);
+        Ledger = new LedgerService(LedgerRepository, AccountingFiles);
+        Preferences = new SettingsViewModel(Ledger, Settings, new AppFolders("/dados", "/saidas"), FilePicker, Dialogs, Notifications);
         var periods = new PeriodService(PeriodRepository);
         InvoiceService = new InvoiceService(InvoiceRepository, IssueRepository, DocumentRepository, DocumentStorage, new FixedTimeProvider(Now));
         StatementService = new StatementService(StatementRepository, JournalRepository, IssueRepository, DocumentRepository, DocumentStorage, new FixedTimeProvider(Now));
@@ -37,10 +40,18 @@ public sealed class TestContext
         Invoices = new InvoicesViewModel(Selection, periods, InvoiceService, Dialogs);
         Statement = new StatementViewModel(Selection, periods, Reconciliation, Dialogs, Notifications);
         Journal = new JournalViewModel(Selection, periods, Reconciliation, AccountingTables, Dialogs);
-        MainWindow = new MainWindowViewModel(Theme, Settings, Selection, SelectionBar, Companies, Documents, Invoices, Statement, Journal, NotificationCenter);
+        MainWindow = new MainWindowViewModel(Theme, Settings, Selection, SelectionBar, Companies, Documents, Invoices, Statement, Journal, Preferences, NotificationCenter);
     }
 
     public FakeCompanyRepository Repository { get; } = new();
+
+    public FakeLedgerRepository LedgerRepository { get; } = new();
+
+    public FakeAccountingFiles AccountingFiles { get; } = new();
+
+    public LedgerService Ledger { get; }
+
+    public SettingsViewModel Preferences { get; }
 
     public FakePeriodRepository PeriodRepository { get; } = new();
 

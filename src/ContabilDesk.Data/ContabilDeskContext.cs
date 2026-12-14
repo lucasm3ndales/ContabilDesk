@@ -23,6 +23,10 @@ public sealed class ContabilDeskContext(DbContextOptions<ContabilDeskContext> op
 
     public DbSet<JournalEntry> JournalEntries => Set<JournalEntry>();
 
+    public DbSet<LedgerAccount> LedgerAccounts => Set<LedgerAccount>();
+
+    public DbSet<KeywordRule> KeywordRules => Set<KeywordRule>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ContabilDeskContext).Assembly);

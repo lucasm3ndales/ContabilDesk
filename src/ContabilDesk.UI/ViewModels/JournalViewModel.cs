@@ -16,6 +16,8 @@ public sealed partial class JournalViewModel(
     IAccountingTablesProvider tablesProvider,
     IDialogService dialogs) : PageViewModel
 {
+    private TableViewModel<JournalRowViewModel>? _table;
+    private int _toggledCount;
     private int _refreshVersion;
     private bool _isLoaded;
     private bool _isSubscribed;
@@ -24,7 +26,9 @@ public sealed partial class JournalViewModel(
 
     public override bool RequiresSelection => true;
 
-    public ObservableCollection<JournalRowViewModel> Rows { get; } = [];
+    public TableViewModel<JournalRowViewModel> Table => _table ??= CreateTable();
+
+    public ObservableCollection<JournalRowViewModel> Rows => Table.Rows;
 
     public bool HasCompany => selection.Company is not null;
 
@@ -34,7 +38,9 @@ public sealed partial class JournalViewModel(
 
     public bool ShowEmptyNotice => _isLoaded && HasCompany && !_hasEntries;
 
-    public bool ShowNoResultsNotice => _isLoaded && HasCompany && _hasEntries && Rows.Count == 0;
+    public bool ShowNoResultsNotice => _isLoaded && HasCompany && _hasEntries && _toggledCount == 0;
+
+    public bool ShowNoMatchesNotice => _isLoaded && HasCompany && _toggledCount > 0 && Table.TotalCount == 0;
 
     public string Subtitle => selection.Company is null
         ? string.Empty
@@ -71,6 +77,7 @@ public sealed partial class JournalViewModel(
     {
         var version = ++_refreshVersion;
         var company = selection.Company;
+        Table.Follow((company?.Id, selection.Period));
         IReadOnlyList<JournalEntry> listed = [];
         IReadOnlyDictionary<string, string> names = new Dictionary<string, string>();
 
@@ -101,12 +108,9 @@ public sealed partial class JournalViewModel(
 
         _isLoaded = true;
         _hasEntries = listed.Count > 0;
-        Rows.Clear();
-
-        foreach (var entry in listed.Where(entry => !OnlyPending || !entry.IsReviewed))
-        {
-            Rows.Add(new JournalRowViewModel(entry, Describe(names, entry.DebitAccount), Describe(names, entry.CreditAccount), ConfirmAsync, UnconfirmAsync));
-        }
+        var toggled = listed.Where(entry => !OnlyPending || !entry.IsReviewed).ToList();
+        _toggledCount = toggled.Count;
+        Table.Load(toggled.Select(entry => new JournalRowViewModel(entry, Describe(names, entry.DebitAccount), Describe(names, entry.CreditAccount), ConfirmAsync, UnconfirmAsync)));
 
         var confirmed = listed.Count(entry => entry.IsReviewed);
         Summary = listed.Count == 0 ? string.Empty : $"{listed.Count} lançamento(s) · {confirmed} confirmado(s) · {listed.Count - confirmed} sugerido(s)";
@@ -117,6 +121,7 @@ public sealed partial class JournalViewModel(
         OnPropertyChanged(nameof(HasRows));
         OnPropertyChanged(nameof(ShowEmptyNotice));
         OnPropertyChanged(nameof(ShowNoResultsNotice));
+        OnPropertyChanged(nameof(ShowNoMatchesNotice));
         OnPropertyChanged(nameof(Summary));
     }
 
@@ -155,7 +160,37 @@ public sealed partial class JournalViewModel(
         await RefreshAsync();
     }
 
-    private void OnSelectionChanged() => _ = RefreshAsync();
+    private void OnSelectionChanged() => ApplyFilter();
 
-    partial void OnOnlyPendingChanged(bool value) => _ = RefreshAsync();
+    partial void OnOnlyPendingChanged(bool value) => ApplyFilter();
+
+    private void ApplyFilter()
+    {
+        Table.ResetPage();
+        Table.NotifyFilters();
+        _ = RefreshAsync();
+    }
+
+    private TableViewModel<JournalRowViewModel> CreateTable()
+    {
+        var table = new TableViewModel<JournalRowViewModel>(
+            new Dictionary<string, Func<JournalRowViewModel, object>>
+            {
+                ["Entry.Date"] = row => row.Entry.Date,
+                [nameof(JournalRowViewModel.DebitText)] = row => row.DebitText,
+                [nameof(JournalRowViewModel.CreditText)] = row => row.CreditText,
+                ["Entry.Amount"] = row => row.Entry.Amount,
+                [nameof(JournalRowViewModel.Description)] = row => row.Description,
+                [nameof(JournalRowViewModel.StatusText)] = row => row.StatusText
+            },
+            row => [row.DateText, row.DebitText, row.CreditText, row.Description, row.AmountText, MoneyText.Plain(row.Entry.Amount), row.StatusText],
+            new DateColumn<JournalRowViewModel>("Data", row => row.Entry.Date));
+        table.Add(new ExtraFilter(() => OnlyPending, () => OnlyPending = false));
+        table.Filtered += () =>
+        {
+            OnPropertyChanged(nameof(HasRows));
+            OnPropertyChanged(nameof(ShowNoMatchesNotice));
+        };
+        return table;
+    }
 }

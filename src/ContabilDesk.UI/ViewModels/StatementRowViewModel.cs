@@ -14,6 +14,8 @@ public sealed class StatementRowViewModel(StatementEntry entry)
 
     public string KindText => Entry.Kind == StatementEntryKind.Credit ? "Crédito" : "Débito";
 
+    public decimal SignedAmount => Entry.Kind == StatementEntryKind.Credit ? Entry.Amount : -Entry.Amount;
+
     public string AmountText => (Entry.Kind == StatementEntryKind.Credit ? string.Empty : "- ") + MoneyText.Format(Entry.Amount);
 
     public bool IsClassified => Entry.Classification != StatementClassification.None;

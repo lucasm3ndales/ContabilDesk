@@ -1,0 +1,279 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:ContabilDesk.UI.Controls"
+             xmlns:vm="using:ContabilDesk.UI.ViewModels"
+             x:Class="ContabilDesk.UI.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+
+    <Grid>
+        <controls:PageContainer MinContentHeight="520" IsVisible="{Binding IsListing}">
+            <Grid RowDefinitions="Auto,*">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <controls:IconButton Grid.Column="1"
+                                         Symbol="Import"
+                                         Content="Importar parâmetros"
+                                         Command="{Binding ImportCommand}"
+                                         ToolTip.Tip="Atualiza o plano de contas e as regras a partir de arquivos JSON" />
+                </Grid>
+
+                <TabControl Grid.Row="1" Margin="0,16,0,0" Padding="0">
+                    <TabItem Header="Geral">
+                        <ScrollViewer>
+                            <Grid Margin="0,20,16,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" MaxWidth="640" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="24">
+                                <StackPanel Spacing="6">
+                                    <CheckBox Content="Buscar dados da empresa pelo CNPJ na internet" IsChecked="{Binding IsCnpjLookupEnabled}" />
+                                    <TextBlock Text="O CNPJ digitado é enviado a um serviço público (BrasilAPI ou Minha Receita). Nenhum outro dado sai do computador."
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="6">
+                                    <controls:FormField Label="Pasta de dados">
+                                        <TextBox Text="{Binding DataFolder}" IsReadOnly="True" />
+                                    </controls:FormField>
+                                    <TextBlock Text="O banco de dados e os arquivos enviados ficam nesta pasta."
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="6">
+                                    <controls:FormField Label="Pasta de saídas">
+                                        <Grid ColumnDefinitions="*,Auto,Auto">
+                                            <TextBox Text="{Binding OutputFolder}" IsReadOnly="True" />
+                                            <controls:IconButton Grid.Column="1"
+                                                                 Margin="8,0,0,0"
+                                                                 Symbol="Folder"
+                                                                 Content="Escolher pasta"
+                                                                 Command="{Binding ChooseOutputFolderCommand}" />
+                                            <controls:IconButton Grid.Column="2"
+                                                                 Margin="8,0,0,0"
+                                                                 Symbol="Undo"
+                                                                 Content="Restaurar padrão"
+                                                                 IsVisible="{Binding HasCustomOutputFolder}"
+                                                                 Command="{Binding RestoreOutputFolderCommand}" />
+                                        </Grid>
+                                    </controls:FormField>
+                                    <TextBlock Text="Onde as planilhas de revisão serão gravadas. A exportação ainda não está disponível."
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                            </StackPanel>
+                            </Grid>
+                        </ScrollViewer>
+                    </TabItem>
+
+                    <TabItem Header="Plano de contas">
+                        <Grid RowDefinitions="Auto,Auto,*">
+                            <Grid ColumnDefinitions="*,Auto" Margin="0,20,0,12">
+                                <controls:TableToolbar Table="{Binding AccountTable}" SearchPlaceholder="Buscar por código ou nome">
+                                    <CheckBox Content="Mostrar inativas" IsChecked="{Binding ShowInactiveAccounts}" />
+                                </controls:TableToolbar>
+                                <controls:IconButton Grid.Column="1" Classes="accent" Symbol="Add" Content="Nova conta" Command="{Binding NewAccountCommand}" />
+                            </Grid>
+
+                            <controls:TablePager Grid.Row="1" Margin="0,0,0,8" Table="{Binding AccountTable}" />
+
+                            <DataGrid Grid.Row="2"
+                                      ItemsSource="{Binding Accounts}"
+                                      controls:TableSort.Table="{Binding AccountTable}"
+                                      IsVisible="{Binding HasAccounts}"
+                                      AutoGenerateColumns="False"
+                                      IsReadOnly="True"
+                                      CanUserSortColumns="True"
+                                      CanUserResizeColumns="True"
+                                      GridLinesVisibility="Horizontal"
+                                      FrozenColumnCount="1"
+                                      SelectionMode="Single">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Header="Ações" Width="104" CanUserSort="False">
+                                        <DataTemplate x:DataType="vm:AccountRowViewModel">
+                                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="8,0" VerticalAlignment="Center">
+                                                <controls:IconOnlyButton Symbol="Edit" Label="Editar conta" Command="{Binding EditCommand}" />
+                                                <controls:IconOnlyButton Symbol="BlockContact" Label="Inativar conta" Command="{Binding ToggleActiveCommand}" IsVisible="{Binding IsActive}" />
+                                                <controls:IconOnlyButton Symbol="Undo" Label="Reativar conta" Command="{Binding ToggleActiveCommand}" IsVisible="{Binding !IsActive}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="Código" Width="140" SortMemberPath="Code">
+                                        <DataTemplate x:DataType="vm:AccountRowViewModel">
+                                            <TextBlock Text="{Binding Code}" VerticalAlignment="Center" Margin="12,0" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="Nome" Width="*" MinWidth="220" SortMemberPath="Name">
+                                        <DataTemplate x:DataType="vm:AccountRowViewModel">
+                                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <controls:Notice Grid.Row="2"
+                                             Kind="Info"
+                                             Title="Nenhuma conta cadastrada"
+                                             Message="Cadastre as contas do plano do escritório ou importe um arquivo de parâmetros."
+                                             IsVisible="{Binding ShowNoAccountsNotice}"
+                                             VerticalAlignment="Top" />
+                            <controls:Notice Grid.Row="2"
+                                             Kind="Info"
+                                             Title="Nenhuma conta encontrada"
+                                             Message="Ajuste a busca ou o filtro para ver outras contas."
+                                             IsVisible="{Binding ShowNoAccountResultsNotice}"
+                                             VerticalAlignment="Top" />
+                        </Grid>
+                    </TabItem>
+
+                    <TabItem Header="Regras de classificação">
+                        <Grid RowDefinitions="Auto,Auto,*">
+                            <Grid ColumnDefinitions="*,Auto" Margin="0,20,0,12">
+                                <controls:TableToolbar Table="{Binding RuleTable}" SearchPlaceholder="Buscar por palavra-chave ou conta">
+                                    <CheckBox Content="Mostrar inativas" IsChecked="{Binding ShowInactiveRules}" />
+                                </controls:TableToolbar>
+                                <controls:IconButton Grid.Column="1" Classes="accent" Symbol="Add" Content="Nova regra" Command="{Binding NewRuleCommand}" />
+                            </Grid>
+
+                            <controls:TablePager Grid.Row="1" Margin="0,0,0,8" Table="{Binding RuleTable}" />
+
+                            <DataGrid Grid.Row="2"
+                                      ItemsSource="{Binding Rules}"
+                                      controls:TableSort.Table="{Binding RuleTable}"
+                                      IsVisible="{Binding HasRules}"
+                                      AutoGenerateColumns="False"
+                                      IsReadOnly="True"
+                                      CanUserSortColumns="True"
+                                      CanUserResizeColumns="True"
+                                      GridLinesVisibility="Horizontal"
+                                      FrozenColumnCount="1"
+                                      SelectionMode="Single">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Header="Ações" Width="104" CanUserSort="False">
+                                        <DataTemplate x:DataType="vm:RuleRowViewModel">
+                                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="8,0" VerticalAlignment="Center">
+                                                <controls:IconOnlyButton Symbol="Edit" Label="Editar regra" Command="{Binding EditCommand}" />
+                                                <controls:IconOnlyButton Symbol="BlockContact" Label="Inativar regra" Command="{Binding ToggleActiveCommand}" IsVisible="{Binding IsActive}" />
+                                                <controls:IconOnlyButton Symbol="Undo" Label="Reativar regra" Command="{Binding ToggleActiveCommand}" IsVisible="{Binding !IsActive}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="Palavra-chave" Width="220" SortMemberPath="Keyword">
+                                        <DataTemplate x:DataType="vm:RuleRowViewModel">
+                                            <TextBlock Text="{Binding Keyword}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="Movimento" Width="130" SortMemberPath="DirectionText">
+                                        <DataTemplate x:DataType="vm:RuleRowViewModel">
+                                            <TextBlock Text="{Binding DirectionText}" VerticalAlignment="Center" Margin="12,0" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="Conta" Width="*" MinWidth="220" SortMemberPath="AccountText">
+                                        <DataTemplate x:DataType="vm:RuleRowViewModel">
+                                            <TextBlock Text="{Binding AccountText}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <controls:Notice Grid.Row="2"
+                                             Kind="Info"
+                                             Title="Nenhuma regra cadastrada"
+                                             Message="Crie regras para classificar movimentos do extrato pela palavra-chave do histórico."
+                                             IsVisible="{Binding ShowNoRulesNotice}"
+                                             VerticalAlignment="Top" />
+                            <controls:Notice Grid.Row="2"
+                                             Kind="Info"
+                                             Title="Nenhuma regra encontrada"
+                                             Message="Ajuste a busca ou o filtro para ver outras regras."
+                                             IsVisible="{Binding ShowNoRuleResultsNotice}"
+                                             VerticalAlignment="Top" />
+                        </Grid>
+                    </TabItem>
+
+                    <TabItem Header="Contas dos lançamentos">
+                        <ScrollViewer>
+                            <Grid Margin="0,20,16,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" MaxWidth="520" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="20">
+                                <TextBlock Text="Contas usadas nos lançamentos sugeridos pela conciliação." TextWrapping="Wrap" />
+                                <controls:RequiredHint />
+                                <controls:FormField Label="Conta do banco" IsRequired="True" Error="{Binding BankError}">
+                                    <ComboBox HorizontalAlignment="Stretch" PlaceholderText="Selecione a conta" ItemsSource="{Binding AccountOptions}" SelectedItem="{Binding SelectedBank}" />
+                                </controls:FormField>
+                                <controls:FormField Label="Conta de clientes" IsRequired="True" Error="{Binding CustomersError}">
+                                    <ComboBox HorizontalAlignment="Stretch" PlaceholderText="Selecione a conta" ItemsSource="{Binding AccountOptions}" SelectedItem="{Binding SelectedCustomers}" />
+                                </controls:FormField>
+                                <controls:FormField Label="Conta de fornecedores" IsRequired="True" Error="{Binding SuppliersError}">
+                                    <ComboBox HorizontalAlignment="Stretch" PlaceholderText="Selecione a conta" ItemsSource="{Binding AccountOptions}" SelectedItem="{Binding SelectedSuppliers}" />
+                                </controls:FormField>
+                                <controls:IconButton Classes="accent" Symbol="Save" Content="Salvar contas" HorizontalAlignment="Left" Command="{Binding SavePostingCommand}" />
+                            </StackPanel>
+                            </Grid>
+                        </ScrollViewer>
+                    </TabItem>
+                </TabControl>
+            </Grid>
+        </controls:PageContainer>
+
+        <controls:PageContainer MaxContentWidth="520" IsVisible="{Binding IsEditing}">
+            <Grid RowDefinitions="Auto,*">
+                <StackPanel Spacing="12">
+                    <controls:IconButton Classes="ghost"
+                                         Symbol="Back"
+                                         Content="Voltar para Configurações"
+                                         IsCancel="True"
+                                         HorizontalAlignment="Left"
+                                         Margin="-12,0,0,0"
+                                         Command="{Binding BackCommand}" />
+
+                    <StackPanel Spacing="6" x:DataType="vm:SettingsFormViewModel" DataContext="{Binding Form}">
+                        <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+                        <controls:RequiredHint />
+                    </StackPanel>
+                </StackPanel>
+
+                <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
+                    <StackPanel Spacing="20">
+                        <ContentControl Content="{Binding Form}">
+                            <ContentControl.DataTemplates>
+                                <DataTemplate DataType="vm:AccountFormViewModel">
+                                    <StackPanel Spacing="20">
+                                        <controls:FormField Label="Código" IsRequired="True" Error="{Binding CodeError}">
+                                            <TextBox Text="{Binding Code}" MaxLength="30" IsReadOnly="{Binding IsCodeLocked}" PlaceholderText="Ex.: 4.1.1.01" />
+                                        </controls:FormField>
+                                        <controls:Notice Kind="Info"
+                                                         Title="Código bloqueado"
+                                                         Message="O código não pode mudar porque a conta já é usada em regras, lançamentos, extrato ou nas contas dos lançamentos."
+                                                         IsVisible="{Binding IsCodeLocked}" />
+                                        <controls:FormField Label="Nome" IsRequired="True" Error="{Binding NameError}">
+                                            <TextBox Text="{Binding Name}" MaxLength="100" />
+                                        </controls:FormField>
+                                    </StackPanel>
+                                </DataTemplate>
+                                <DataTemplate DataType="vm:RuleFormViewModel">
+                                    <StackPanel Spacing="20">
+                                        <controls:FormField Label="Palavra-chave do histórico" IsRequired="True" Error="{Binding KeywordError}">
+                                            <TextBox Text="{Binding Keyword}" MaxLength="60" PlaceholderText="Ex.: TARIFA" />
+                                        </controls:FormField>
+                                        <controls:FormField Label="Movimento" IsRequired="True">
+                                            <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding DirectionOptions}" SelectedItem="{Binding SelectedDirection}" />
+                                        </controls:FormField>
+                                        <controls:FormField Label="Conta" IsRequired="True" Error="{Binding AccountError}">
+                                            <ComboBox HorizontalAlignment="Stretch" PlaceholderText="Selecione a conta" ItemsSource="{Binding AccountOptions}" SelectedItem="{Binding SelectedAccount}" />
+                                        </controls:FormField>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ContentControl.DataTemplates>
+                        </ContentControl>
+
+                        <controls:IconButton Classes="accent" Symbol="Save" Content="Salvar" IsDefault="True" HorizontalAlignment="Left" Command="{Binding SaveCommand}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </controls:PageContainer>
+    </Grid>
+</UserControl>

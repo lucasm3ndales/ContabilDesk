@@ -1,5 +1,5 @@
 {
-  "description": "Plano de contas de EXEMPLO usado nos lançamentos sugeridos. Substitua pelos códigos do plano do escritório antes de usar com clientes. Uma cópia em %LOCALAPPDATA%/ContabilDesk/tables tem prioridade sobre este arquivo.",
+  "description": "Plano de contas de EXEMPLO, carregado no banco no primeiro uso. Depois disso, edite em Configurações ou use Importar parâmetros. Substitua pelos códigos do plano do escritório antes de usar com clientes.",
   "bankAccount": "1.1.1.02",
   "customersAccount": "1.1.2.01",
   "suppliersAccount": "2.1.1.01",

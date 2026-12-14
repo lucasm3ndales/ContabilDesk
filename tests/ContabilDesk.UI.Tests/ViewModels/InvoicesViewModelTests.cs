@@ -160,6 +160,18 @@ public sealed class InvoicesViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Issues_IgnoreTheAccountingArea()
+    {
+        await OpenAsync(InvoiceSamples.Nfe(number: 1));
+        var period = await _context.PeriodRepository.FindAsync(_context.Selection.Company!.Id, _context.Selection.Period);
+        await _context.IssueRepository.AddAsync(new Issue { PeriodId = period!.Id, Area = IssueArea.Accounting, Description = "Extrato" });
+
+        await ViewModel.RefreshAsync();
+
+        ViewModel.HasIssues.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task TrashedDocument_LeavesTheInvoiceList()
     {
         await OpenAsync(InvoiceSamples.Nfe(number: 1));

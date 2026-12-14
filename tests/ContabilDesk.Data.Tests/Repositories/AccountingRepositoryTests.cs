@@ -47,6 +47,25 @@ public class AccountingRepositoryTests : IAsyncLifetime
     };
 
     [Fact]
+    public async Task Ledger_FindsAccountCodesUsedByTheStatementAndTheJournal()
+    {
+        var ledger = new LedgerRepository(_database.ContextFactory);
+        var classified = Entry("A", new DateTime(2026, 11, 2));
+        classified.AccountCode = "4.1";
+        await _statements.AddRangeAsync([classified]);
+        await using (var context = await _database.ContextFactory.CreateDbContextAsync())
+        {
+            context.JournalEntries.Add(new JournalEntry { PeriodId = _period.Id, Date = new DateTime(2026, 11, 2), DebitAccount = "1.1", CreditAccount = "2.1", Amount = 1m, Description = "A", Note = string.Empty });
+            await context.SaveChangesAsync();
+        }
+
+        (await ledger.HasEntriesAsync("4.1")).Should().BeTrue();
+        (await ledger.HasEntriesAsync("1.1")).Should().BeTrue();
+        (await ledger.HasEntriesAsync("2.1")).Should().BeTrue();
+        (await ledger.HasEntriesAsync("9.9")).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Statement_PersistsEveryFieldAndListsByDate()
     {
         await _statements.AddRangeAsync([Entry("B", new DateTime(2026, 11, 20), 1234.56m), Entry("A", new DateTime(2026, 11, 2))]);

@@ -26,7 +26,7 @@ public class CompaniesViewModelTests
         CultureInfo.DefaultThreadCurrentCulture = culture;
         CultureInfo.CurrentCulture = culture;
 
-        _viewModel = new CompaniesViewModel(new CompanyService(_repository), _lookup, _dialogs, new NotificationService(_notificationRepository, new FixedTimeProvider(TestContext.Now)));
+        _viewModel = new CompaniesViewModel(new CompanyService(_repository), _lookup, new FakeSettingStore(), _dialogs, new NotificationService(_notificationRepository, new FixedTimeProvider(TestContext.Now)));
     }
 
     private async Task FillAndSaveAsync(string cnpj, string name, TaxRegime regime, string rbt12 = "", string rate = "")
@@ -215,11 +215,11 @@ public class CompaniesViewModelTests
         await FillAndSaveAsync(ValidCnpj, "Padaria", TaxRegime.LucroReal);
         await FillAndSaveAsync(OtherValidCnpj, "Metalúrgica", TaxRegime.LucroPresumido);
 
-        _viewModel.SearchText = "metal";
+        _viewModel.Table.SearchText = "metal";
         await _viewModel.RefreshAsync();
         _viewModel.Rows.Should().ContainSingle().Which.LegalName.Should().Be("Metalúrgica");
 
-        _viewModel.SearchText = "nada";
+        _viewModel.Table.SearchText = "nada";
         await _viewModel.RefreshAsync();
         _viewModel.IsEmpty.Should().BeTrue();
         _viewModel.ShowNoResultsNotice.Should().BeTrue();

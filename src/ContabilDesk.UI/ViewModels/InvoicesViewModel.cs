@@ -17,6 +17,8 @@ public sealed partial class InvoicesViewModel(
 {
     private const int MaxListedIssues = 3;
 
+    private TableViewModel<InvoiceRowViewModel>? _table;
+    private int _listedCount;
     private int _refreshVersion;
     private bool _isLoaded;
     private bool _isSubscribed;
@@ -25,7 +27,9 @@ public sealed partial class InvoicesViewModel(
 
     public override bool RequiresSelection => true;
 
-    public ObservableCollection<InvoiceRowViewModel> Rows { get; } = [];
+    public TableViewModel<InvoiceRowViewModel> Table => _table ??= CreateTable();
+
+    public ObservableCollection<InvoiceRowViewModel> Rows => Table.Rows;
 
     public IReadOnlyList<DirectionOption> DirectionFilters => DirectionOption.Filter;
 
@@ -35,9 +39,9 @@ public sealed partial class InvoicesViewModel(
 
     public bool HasRows => Rows.Count > 0;
 
-    public bool ShowEmptyNotice => _isLoaded && HasCompany && Rows.Count == 0 && SelectedDirectionFilter.Value is null;
+    public bool ShowEmptyNotice => _isLoaded && HasCompany && _listedCount == 0;
 
-    public bool ShowNoResultsNotice => _isLoaded && HasCompany && Rows.Count == 0 && SelectedDirectionFilter.Value is not null;
+    public bool ShowNoResultsNotice => _isLoaded && HasCompany && _listedCount > 0 && Table.TotalCount == 0;
 
     public string Subtitle => selection.Company is null
         ? string.Empty
@@ -78,6 +82,7 @@ public sealed partial class InvoicesViewModel(
     {
         var version = ++_refreshVersion;
         var company = selection.Company;
+        Table.Follow((company?.Id, selection.Period));
         IReadOnlyList<Invoice> listed = [];
         IReadOnlyList<Issue> issues = [];
 
@@ -87,7 +92,7 @@ public sealed partial class InvoicesViewModel(
             {
                 var period = await periods.EnsureAsync(company.Id, selection.Period);
                 listed = await invoices.ListAsync(period.Id);
-                issues = (await invoices.ListIssuesAsync(period.Id)).Where(issue => !issue.IsReviewed).ToList();
+                issues = (await invoices.ListIssuesAsync(period.Id)).Where(issue => !issue.IsReviewed && issue.Area == IssueArea.Fiscal).ToList();
             }
             catch (Exception exception)
             {
@@ -107,13 +112,10 @@ public sealed partial class InvoicesViewModel(
         }
 
         _isLoaded = true;
-        var shown = listed.Where(invoice => SelectedDirectionFilter.Value is null || invoice.Direction == SelectedDirectionFilter.Value).ToList();
-        Rows.Clear();
-
-        foreach (var invoice in shown)
-        {
-            Rows.Add(new InvoiceRowViewModel(invoice));
-        }
+        _listedCount = listed.Count;
+        Table.Load(listed
+            .Where(invoice => SelectedDirectionFilter.Value is null || invoice.Direction == SelectedDirectionFilter.Value)
+            .Select(invoice => new InvoiceRowViewModel(invoice)));
 
         var incoming = listed.Where(invoice => invoice.Direction == InvoiceDirection.Incoming).ToList();
         var outgoing = listed.Where(invoice => invoice.Direction == InvoiceDirection.Outgoing).ToList();
@@ -154,7 +156,41 @@ public sealed partial class InvoicesViewModel(
         IssuesMessage = string.Join('\n', lines);
     }
 
-    private void OnSelectionChanged() => _ = RefreshAsync();
+    private void OnSelectionChanged() => ApplyFilter();
 
-    partial void OnSelectedDirectionFilterChanged(DirectionOption value) => _ = RefreshAsync();
+    partial void OnSelectedDirectionFilterChanged(DirectionOption value) => ApplyFilter();
+
+    private void ApplyFilter()
+    {
+        Table.ResetPage();
+        Table.NotifyFilters();
+        _ = RefreshAsync();
+    }
+
+    private TableViewModel<InvoiceRowViewModel> CreateTable()
+    {
+        var table = new TableViewModel<InvoiceRowViewModel>(
+            new Dictionary<string, Func<InvoiceRowViewModel, object>>
+            {
+                [nameof(InvoiceRowViewModel.DirectionText)] = row => row.DirectionText,
+                [nameof(InvoiceRowViewModel.KindText)] = row => row.KindText,
+                ["Invoice.Number"] = row => row.Invoice.Number,
+                ["Invoice.IssuedAt"] = row => row.Invoice.IssuedAt,
+                [nameof(InvoiceRowViewModel.IssuerText)] = row => row.IssuerText,
+                [nameof(InvoiceRowViewModel.RecipientText)] = row => row.RecipientText,
+                ["Invoice.TotalAmount"] = row => row.Invoice.TotalAmount,
+                [nameof(InvoiceRowViewModel.TaxAmount)] = row => row.TaxAmount,
+                ["Invoice.Items.Count"] = row => row.Invoice.Items.Count
+            },
+            row => [row.NumberText, row.KindText, row.DirectionText, row.IssuedText, row.IssuerText, row.RecipientText,
+                row.Invoice.IssuerCnpj, row.Invoice.RecipientCnpj, row.TotalText, MoneyText.Plain(row.Invoice.TotalAmount)],
+            new DateColumn<InvoiceRowViewModel>("Emissão", row => row.Invoice.IssuedAt));
+        table.Add(new ExtraFilter(() => SelectedDirectionFilter != DirectionOption.Any, () => SelectedDirectionFilter = DirectionOption.Any));
+        table.Filtered += () =>
+        {
+            OnPropertyChanged(nameof(HasRows));
+            OnPropertyChanged(nameof(ShowNoResultsNotice));
+        };
+        return table;
+    }
 }

@@ -26,7 +26,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IIssueRepository, IssueRepository>();
         services.AddSingleton<IStatementRepository, StatementRepository>();
         services.AddSingleton<IJournalRepository, JournalRepository>();
-        services.AddSingleton<IAccountingTablesProvider>(new JsonAccountingTablesProvider(
+        services.AddSingleton<ILedgerRepository, LedgerRepository>();
+        services.AddSingleton<IAccountingFiles>(new JsonAccountingTablesProvider(
             [Path.Combine(Path.GetDirectoryName(Path.GetFullPath(databasePath))!, "tables"), Path.Combine(AppContext.BaseDirectory, "tables")]));
         services.AddSingleton<IDocumentStorage>(new FileDocumentStorage(DatabaseLocation.DocumentsFolder(databasePath)));
         return services;

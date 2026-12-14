@@ -152,3 +152,31 @@ Registro cronológico do **porquê** das escolhas. O resumo operacional (o que f
 - **Como**: gera arquivos fictícios e os importa pelo `DocumentService` e pela conciliação reais, em vez de inserir linhas no banco. Assim a carga acompanha o modelo e exercita a leitura de verdade (inclusive os casos de erro, duplicidade, fora da competência e quebra de numeração).
 - **Segurança**: só acrescenta, nunca apaga; recusa gravar em banco que já tenha empresas que não são de teste (a menos que use `--force`); semente fixa e CNPJs inventados, então rodar de novo não duplica. `PublishAot` desligado no script porque o padrão dos programas de arquivo único quebra o EF Core.
 - **Ambiente separado**: `XDG_DATA_HOME` aponta o banco do script e do aplicativo (Linux) para uma pasta temporária.
+
+## Configurações: plano de contas e regras no banco (2026-12-13)
+- **Motivo**: o contador precisa ajustar contas e regras sem editar JSON à mão. O planejamento previa só leitura e importação (6.7); passou a ser edição no aplicativo, no SQLite. Tabelas de impostos e folha continuam previstas como leitura e importação, porque têm vigência.
+- **Carga inicial**: os JSON de `tables/` (ou a cópia na pasta de dados) entram no banco quando não há nenhuma conta. Depois o banco é a única fonte. Regras repetidas no arquivo ficam só com a primeira.
+- **Sem exclusão**: contas e regras são inativadas. Conta usada nos lançamentos ou em regra ativa não pode ser inativada. O **código da conta só muda enquanto ela não é usada** em regras (ativas ou inativas), contas dos lançamentos, extrato ou lançamentos, porque todos guardam o código; depois disso fica travado (2026-12-13).
+- **Regras**: não podem existir duas com a mesma palavra-chave (ignorando acento, maiúsculas e pontuação) para o mesmo tipo de movimento; "Ambos" conflita com débito e com crédito.
+- **Importação**: acrescenta e atualiza (reativando), nunca apaga. Qualquer problema recusa o arquivo inteiro. Pede confirmação.
+- **Busca de CNPJ desligada**: o botão "Buscar dados" some e o comando fica bloqueado. Se a preferência não puder ser lida, a busca fica desligada.
+- **Pastas**: a pasta de dados é só consulta (mover banco e arquivos exige cuidado próprio e não foi pedido). A pasta de saídas já é gravada, mas só será usada na Etapa 6.
+
+## Listagens: busca, ordenação e paginação (2026-12-13)
+- **Motivo**: nenhuma tabela paginava e só algumas tinham busca ou filtro, cada uma montada à sua maneira.
+- **Um único modelo** (`TableViewModel<TRow>`) para as sete listagens: Empresas, Competência, Notas fiscais, Extrato bancário, Lançamentos, Plano de contas e Regras. Ordem na tela: busca, filtros extras, paginação, tabela.
+- **Paginação em memória**, acima da tabela, com 10 (padrão), 25, 50 ou 100 registros. O volume de uma competência não justifica paginar no banco; se justificar, a troca fica dentro do modelo.
+- **Ordenação feita pelo aplicativo**: a ordenação nativa da `DataGrid` só alcançaria a página exibida. `TableSort` intercepta o clique e marca o cabeçalho por classe de estilo.
+- **Busca**: sem diferenciar maiúsculas nem acentos; todos os termos precisam aparecer (`TextSearch`). Empresas, contas e regras continuam filtradas pelos serviços do Core.
+- **Totais** das telas continuam sendo os da competência inteira, independentemente da busca e da página.
+- **Janela baixa**: a página rola em vez de esmagar a tabela.
+
+## Filtro por período nas listagens (2026-12-13)
+
+- **Onde**: nas quatro tabelas com data: Competência (data de envio), Notas fiscais (emissão), Extrato bancário e Lançamentos. Empresas, plano de contas e regras não têm data.
+- **Como**: data inicial e final, as duas inclusas, cada uma opcional, dentro do `TableViewModel`. Vale para todas as páginas; os totais continuam sendo os da competência.
+- **Contexto**: mudar de empresa ou competência limpa o período, porque as datas antigas esconderiam tudo. Trocar de tela e voltar mantém.
+- **Entrada**: digitada com máscara ou escolhida no calendário, que abre no mês dos registros listados. Data inválida ou período invertido mostra o erro na própria barra.
+- **Colunas**: as de Notas fiscais e Lançamentos foram estreitadas para caber na janela padrão; "Número / série" virou "Nº / série".
+- **Limpar filtros**: um botão único na barra, em todas as listagens, volta busca, período e opções da tela ao padrão (inclusive "Mostrar lixeira" e "Mostrar inativas"). Não mexe em ordenação nem em registros por página. Não pede confirmação, porque não se perde nada. Substituiu o "X" do período.
+

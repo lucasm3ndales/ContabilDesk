@@ -109,6 +109,39 @@ public sealed class JsonAccountingTablesProviderTests : IDisposable
     }
 
     [Fact]
+    public async Task Read_JoinsSeveralFilesAndAcceptsPartialOnes()
+    {
+        Write("contas.json", ValidChart);
+        Write("regras.json", ValidRules);
+
+        var import = await Provider().ReadAsync([Path.Combine(_folder, "contas.json"), Path.Combine(_folder, "regras.json")]);
+
+        import.Accounts.Should().HaveCount(4);
+        import.Rules.Should().HaveCount(2);
+        (import.BankAccount, import.CustomersAccount, import.SuppliersAccount).Should().Be(("1", "2", "3"));
+    }
+
+    [Theory]
+    [InlineData("{ quebrado", "arquivo inválido")]
+    [InlineData("""{ "outra": 1 }""", "não encontrei contas nem regras")]
+    public async Task Read_InvalidFileExplainsTheProblem(string content, string expected)
+    {
+        Write("errado.json", content);
+
+        var action = () => Provider().ReadAsync([Path.Combine(_folder, "errado.json")]);
+
+        (await action.Should().ThrowAsync<AccountingTablesException>()).Which.Message.Should().Contain("errado.json").And.Contain(expected);
+    }
+
+    [Fact]
+    public async Task Read_MissingFileIsReportedAsAParameterProblem()
+    {
+        var action = () => Provider().ReadAsync([Path.Combine(_folder, "sumiu.json")]);
+
+        await action.Should().ThrowAsync<AccountingTablesException>();
+    }
+
+    [Fact]
     public async Task ShippedDefaultTables_AreValid()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

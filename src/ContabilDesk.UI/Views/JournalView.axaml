@@ -5,8 +5,8 @@
              x:Class="ContabilDesk.UI.Views.JournalView"
              x:DataType="vm:JournalViewModel">
 
-    <controls:PageContainer>
-        <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="16">
+    <controls:PageContainer MinContentHeight="520">
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" RowSpacing="12">
             <StackPanel Spacing="4">
                 <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
                 <TextBlock Text="{Binding Subtitle}"
@@ -20,15 +20,22 @@
                              Message="Escolha a empresa na barra acima para ver os lançamentos da competência."
                              IsVisible="{Binding HasNoCompany}" />
 
-            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="16" IsVisible="{Binding HasCompany}">
+            <controls:TableToolbar Grid.Row="2"
+                                   Table="{Binding Table}"
+                                   SearchPlaceholder="Buscar por histórico, conta ou valor"
+                                   IsVisible="{Binding HasCompany}">
                 <CheckBox Content="Somente os não confirmados" IsChecked="{Binding OnlyPending}" />
-                <TextBlock Text="{Binding Summary}"
-                           VerticalAlignment="Center"
-                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-            </StackPanel>
+            </controls:TableToolbar>
 
-            <DataGrid Grid.Row="3"
+            <controls:TablePager Grid.Row="3" Table="{Binding Table}" IsVisible="{Binding HasCompany}">
+                <TextBlock Text="{Binding Summary}"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </controls:TablePager>
+
+            <DataGrid Grid.Row="4"
                       ItemsSource="{Binding Rows}"
+                      controls:TableSort.Table="{Binding Table}"
                       IsVisible="{Binding HasRows}"
                       AutoGenerateColumns="False"
                       IsReadOnly="True"
@@ -38,7 +45,7 @@
                       FrozenColumnCount="1"
                       SelectionMode="Single">
                 <DataGrid.Columns>
-                    <DataGridTemplateColumn Header="Ações" Width="80" CanUserSort="False">
+                    <DataGridTemplateColumn Header="Ações" Width="92" CanUserSort="False">
                         <DataTemplate x:DataType="vm:JournalRowViewModel">
                             <StackPanel Orientation="Horizontal" Spacing="8" Margin="8,0" VerticalAlignment="Center">
                                 <controls:IconOnlyButton Symbol="Accept" Label="Confirmar lançamento" Command="{Binding ConfirmCommand}" IsVisible="{Binding IsNotReviewed}" />
@@ -51,27 +58,27 @@
                             <TextBlock Text="{Binding DateText}" VerticalAlignment="Center" Margin="12,0" />
                         </DataTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Débito" Width="*" MinWidth="200" SortMemberPath="DebitText">
+                    <DataGridTemplateColumn Header="Débito" Width="*" MinWidth="150" SortMemberPath="DebitText">
                         <DataTemplate x:DataType="vm:JournalRowViewModel">
                             <TextBlock Text="{Binding DebitText}" ToolTip.Tip="{Binding DebitText}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
                         </DataTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Crédito" Width="*" MinWidth="200" SortMemberPath="CreditText">
+                    <DataGridTemplateColumn Header="Crédito" Width="*" MinWidth="150" SortMemberPath="CreditText">
                         <DataTemplate x:DataType="vm:JournalRowViewModel">
                             <TextBlock Text="{Binding CreditText}" ToolTip.Tip="{Binding CreditText}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
                         </DataTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Valor" Width="140" SortMemberPath="Entry.Amount">
+                    <DataGridTemplateColumn Header="Valor" Width="120" SortMemberPath="Entry.Amount">
                         <DataTemplate x:DataType="vm:JournalRowViewModel">
                             <TextBlock Text="{Binding AmountText}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="12,0" />
                         </DataTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Histórico" Width="*" MinWidth="240" SortMemberPath="Description">
+                    <DataGridTemplateColumn Header="Histórico" Width="*" MinWidth="170" SortMemberPath="Description">
                         <DataTemplate x:DataType="vm:JournalRowViewModel">
                             <TextBlock Text="{Binding Description}" ToolTip.Tip="{Binding Description}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
                         </DataTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Situação" Width="120" SortMemberPath="StatusText">
+                    <DataGridTemplateColumn Header="Situação" Width="124" SortMemberPath="StatusText">
                         <DataTemplate x:DataType="vm:JournalRowViewModel">
                             <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" Margin="12,0" />
                         </DataTemplate>
@@ -79,18 +86,25 @@
                 </DataGrid.Columns>
             </DataGrid>
 
-            <controls:Notice Grid.Row="3"
+            <controls:Notice Grid.Row="4"
                              Kind="Info"
                              Title="Nenhum lançamento sugerido"
                              Message="Envie o extrato na tela Competência e clique em Conciliar na tela Extrato bancário. Os lançamentos sugeridos aparecem aqui."
                              IsVisible="{Binding ShowEmptyNotice}"
                              VerticalAlignment="Top" />
 
-            <controls:Notice Grid.Row="3"
+            <controls:Notice Grid.Row="4"
                              Kind="Success"
                              Title="Tudo confirmado"
                              Message="Todos os lançamentos desta competência foram confirmados."
                              IsVisible="{Binding ShowNoResultsNotice}"
+                             VerticalAlignment="Top" />
+
+            <controls:Notice Grid.Row="4"
+                             Kind="Info"
+                             Title="Nenhum lançamento encontrado"
+                             Message="Ajuste a busca ou o período para ver outros lançamentos."
+                             IsVisible="{Binding ShowNoMatchesNotice}"
                              VerticalAlignment="Top" />
         </Grid>
     </controls:PageContainer>

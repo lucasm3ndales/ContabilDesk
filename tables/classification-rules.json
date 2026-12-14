@@ -1,5 +1,5 @@
 {
-  "description": "Regras de EXEMPLO para classificar movimentos do extrato pela palavra-chave do histórico (sem acento e sem diferença entre maiúsculas e minúsculas). A palavra-chave deve começar uma palavra do histórico (TARIFA pega TARIFAS, mas DAS não pega TODAS). A mais longa vale primeiro. direction: credit, debit ou both. Revise com o contador antes de usar. Uma cópia em %LOCALAPPDATA%/ContabilDesk/tables tem prioridade sobre este arquivo.",
+  "description": "Regras de EXEMPLO para classificar movimentos do extrato pela palavra-chave do histórico (sem acento e sem diferença entre maiúsculas e minúsculas). A palavra-chave deve começar uma palavra do histórico (TARIFA pega TARIFAS, mas DAS não pega TODAS). A mais longa vale primeiro. direction: credit, debit ou both. Revise com o contador antes de usar. Carregadas no banco no primeiro uso; depois, edite em Configurações.",
   "rules": [
     { "keyword": "TARIFA", "direction": "debit", "account": "4.2.1.01" },
     { "keyword": "IOF", "direction": "debit", "account": "4.2.1.02" },

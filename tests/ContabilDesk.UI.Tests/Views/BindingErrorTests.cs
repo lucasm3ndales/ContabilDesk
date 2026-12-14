@@ -1,6 +1,8 @@
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Logging;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using AwesomeAssertions;
 using ContabilDesk.UI.ViewModels;
 using ContabilDesk.UI.Views;
@@ -58,6 +60,23 @@ public class BindingErrorTests
             await _context.MainWindow.NavigateAsync(PageKeys.Journal, "Lançamentos");
             Dispatcher.UIThread.RunJobs();
             await _context.Notifications.PublishAsync(ContabilDesk.Core.Entities.NotificationKind.Info, "Aviso", "mensagem");
+            Dispatcher.UIThread.RunJobs();
+            await _context.MainWindow.NavigateAsync(PageKeys.Settings, "Configurações");
+            Dispatcher.UIThread.RunJobs();
+            var tabs = window.GetVisualDescendants().OfType<TabControl>().Single();
+
+            for (var index = 0; index < tabs.ItemCount; index++)
+            {
+                tabs.SelectedIndex = index;
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            _context.Preferences.NewAccountCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            await _context.Preferences.BackCommand.ExecuteAsync(null);
+            _context.Preferences.NewRuleCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            await _context.Preferences.BackCommand.ExecuteAsync(null);
             Dispatcher.UIThread.RunJobs();
             await _context.MainWindow.NavigateAsync(PageKeys.Companies, "Empresas");
             Dispatcher.UIThread.RunJobs();

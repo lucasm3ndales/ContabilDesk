@@ -5,8 +5,8 @@
              x:Class="ContabilDesk.UI.Views.DocumentsView"
              x:DataType="vm:DocumentsViewModel">
 
-    <controls:PageContainer>
-        <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" RowSpacing="16">
+    <controls:PageContainer MinContentHeight="660">
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" RowSpacing="12">
             <StackPanel Spacing="4">
                 <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
                 <TextBlock Text="{Binding Subtitle}"
@@ -29,37 +29,42 @@
                                    IsEnabled="{Binding CanAddFiles}"
                                    IsVisible="{Binding HasCompany}" />
 
-            <CheckBox Grid.Row="2"
-                      Content="Mostrar lixeira"
-                      IsChecked="{Binding ShowTrash}"
-                      IsVisible="{Binding HasCompany}" />
+            <controls:TableToolbar Grid.Row="2"
+                                   Table="{Binding Table}"
+                                   SearchPlaceholder="Buscar por arquivo, tipo ou status"
+                                   IsVisible="{Binding HasCompany}">
+                <CheckBox Content="Mostrar lixeira" IsChecked="{Binding ShowTrash}" />
+            </controls:TableToolbar>
 
-            <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="16" IsVisible="{Binding HasRows}">
-                <CheckBox Content="Selecionar todos" IsChecked="{Binding AllSelected}" />
-                <TextBlock Text="{Binding SelectionText}"
-                           VerticalAlignment="Center"
-                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                           IsVisible="{Binding HasSelection}" />
-                <controls:IconButton Symbol="MoveToFolder"
-                                     Content="Mover para outra competência"
-                                     Command="{Binding MoveSelectedCommand}"
-                                     IsVisible="{Binding CanTrashSelection}" />
-                <controls:IconButton Symbol="Delete"
-                                     Content="Mover para a lixeira"
-                                     Command="{Binding TrashSelectedCommand}"
-                                     IsVisible="{Binding CanTrashSelection}" />
-                <controls:IconButton Symbol="Undo"
-                                     Content="Restaurar"
-                                     Command="{Binding RestoreSelectedCommand}"
-                                     IsVisible="{Binding CanRestoreSelection}" />
-                <controls:IconButton Symbol="Cancel"
-                                     Content="Limpar seleção"
-                                     Command="{Binding ClearSelectionCommand}"
-                                     IsVisible="{Binding HasSelection}" />
-            </StackPanel>
+            <controls:TablePager Grid.Row="3" Table="{Binding Table}" IsVisible="{Binding HasCompany}">
+                <WrapPanel Orientation="Horizontal" ItemSpacing="16" LineSpacing="8" IsVisible="{Binding HasRows}">
+                    <CheckBox Content="{Binding SelectAllText}" IsChecked="{Binding AllSelected}" />
+                    <TextBlock Text="{Binding SelectionText}"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               IsVisible="{Binding HasSelection}" />
+                    <controls:IconButton Symbol="MoveToFolder"
+                                         Content="Mover para outra competência"
+                                         Command="{Binding MoveSelectedCommand}"
+                                         IsVisible="{Binding CanTrashSelection}" />
+                    <controls:IconButton Symbol="Delete"
+                                         Content="Mover para a lixeira"
+                                         Command="{Binding TrashSelectedCommand}"
+                                         IsVisible="{Binding CanTrashSelection}" />
+                    <controls:IconButton Symbol="Undo"
+                                         Content="Restaurar"
+                                         Command="{Binding RestoreSelectedCommand}"
+                                         IsVisible="{Binding CanRestoreSelection}" />
+                    <controls:IconButton Symbol="Cancel"
+                                         Content="Limpar seleção"
+                                         Command="{Binding ClearSelectionCommand}"
+                                         IsVisible="{Binding HasSelection}" />
+                </WrapPanel>
+            </controls:TablePager>
 
             <DataGrid Grid.Row="4"
                       ItemsSource="{Binding Rows}"
+                      controls:TableSort.Table="{Binding Table}"
                       IsVisible="{Binding HasRows}"
                       AutoGenerateColumns="False"
                       IsReadOnly="True"
@@ -69,7 +74,7 @@
                       FrozenColumnCount="1"
                       SelectionMode="Single">
                 <DataGrid.Columns>
-                    <DataGridTemplateColumn Header="Ações" Width="150" CanUserSort="False">
+                    <DataGridTemplateColumn Header="Ações" Width="136" CanUserSort="False">
                         <DataTemplate x:DataType="vm:DocumentRowViewModel">
                             <StackPanel Orientation="Horizontal" Spacing="8" Margin="8,0" VerticalAlignment="Center">
                                 <CheckBox MinWidth="0"
@@ -82,27 +87,27 @@
                             </StackPanel>
                         </DataTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Arquivo" Width="*" MinWidth="220" SortMemberPath="Name">
+                    <DataGridTemplateColumn Header="Arquivo" Width="*" MinWidth="160" SortMemberPath="Name">
                         <DataTemplate x:DataType="vm:DocumentRowViewModel">
                             <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding Name}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
                         </DataTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Tipo" Width="150" SortMemberPath="KindText">
+                    <DataGridTemplateColumn Header="Tipo" Width="120" SortMemberPath="KindText">
                         <DataTemplate x:DataType="vm:DocumentRowViewModel">
                             <TextBlock Text="{Binding KindText}" VerticalAlignment="Center" Margin="12,0" />
                         </DataTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Tamanho" Width="100" SortMemberPath="Document.Size">
+                    <DataGridTemplateColumn Header="Tamanho" Width="108" SortMemberPath="Document.Size">
                         <DataTemplate x:DataType="vm:DocumentRowViewModel">
                             <TextBlock Text="{Binding SizeText}" VerticalAlignment="Center" Margin="12,0" />
                         </DataTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Enviado em" Width="150" SortMemberPath="Document.UploadedAt">
+                    <DataGridTemplateColumn Header="Enviado em" Width="155" SortMemberPath="Document.UploadedAt">
                         <DataTemplate x:DataType="vm:DocumentRowViewModel">
                             <TextBlock Text="{Binding UploadedText}" VerticalAlignment="Center" Margin="12,0" />
                         </DataTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Status" Width="130" SortMemberPath="StatusText">
+                    <DataGridTemplateColumn Header="Status" Width="124" SortMemberPath="StatusText">
                         <DataTemplate x:DataType="vm:DocumentRowViewModel">
                             <StackPanel Orientation="Horizontal" Spacing="8" Margin="12,0" VerticalAlignment="Center">
                                 <controls:KindIcon Kind="{Binding StatusKind}" VerticalAlignment="Center" />
@@ -110,13 +115,20 @@
                             </StackPanel>
                         </DataTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Validação" Width="*" MinWidth="220" SortMemberPath="Message">
+                    <DataGridTemplateColumn Header="Validação" Width="*" MinWidth="160" CanUserSort="False">
                         <DataTemplate x:DataType="vm:DocumentRowViewModel">
                             <TextBlock Text="{Binding Message}" ToolTip.Tip="{Binding Message}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
                         </DataTemplate>
                     </DataGridTemplateColumn>
                 </DataGrid.Columns>
             </DataGrid>
+
+            <controls:Notice Grid.Row="4"
+                             Kind="Info"
+                             Title="Nenhum arquivo encontrado"
+                             Message="Ajuste a busca ou o período para ver outros arquivos."
+                             IsVisible="{Binding ShowNoResultsNotice}"
+                             VerticalAlignment="Top" />
 
             <controls:Notice Grid.Row="4"
                              Kind="Info"

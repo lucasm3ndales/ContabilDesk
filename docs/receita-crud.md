@@ -43,7 +43,7 @@ ViewModels em `ViewModels/`:
 View em `Views/ThingsView.axaml` (modelo: `CompaniesView.axaml`):
 
 - Raiz `Grid` com **dois** `PageContainer`: lista (largura padrão, `IsVisible="{Binding IsListing}"`) e formulário (`MaxContentWidth="520"`, `IsVisible="{Binding IsEditing}"`).
-- Lista: título + botão "Nova …" (`IconButton` accent, `Symbol="Add"`), filtros, `DataGrid` com coluna **Ações primeiro** (`FrozenColumnCount="1"`, `IconOnlyButton` com `Label`), dois `Notice` de estado vazio.
+- Lista: título + botão "Nova …" (`IconButton` accent, `Symbol="Add"`), `TableToolbar` (busca e depois filtros), `TablePager`, `DataGrid` com `controls:TableSort.Table` e coluna **Ações primeiro** (`FrozenColumnCount="1"`, `IconOnlyButton` com `Label`), dois `Notice` de estado vazio. No ViewModel, um `TableViewModel<ThingRowViewModel>` com as colunas ordenáveis (e a `DateColumn`, se houver data); registrar cada filtro extra com `Table.Add`; preencher com `Table.Load`.
 - Formulário: `IconButton` ghost "Voltar para …" (`IsCancel`), título, `RequiredHint`, `FormField`s (`IsRequired`, `Error`), máscaras (`TextMask`/`NumberMask`), e **somente** `IconButton` "Salvar" (`IsDefault`).
 - `x:DataType` em todo `DataTemplate` e na view (bindings compilados).
 

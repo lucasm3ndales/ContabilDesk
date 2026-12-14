@@ -26,8 +26,9 @@ public sealed partial class CompanyFormViewModel : ObservableObject
     private TaxRegime? _filledRegime;
     private readonly FormState _initialState;
 
-    public CompanyFormViewModel(ICnpjLookup lookup, NotificationService notifications)
+    public CompanyFormViewModel(ICnpjLookup lookup, NotificationService notifications, bool isLookupEnabled = true)
     {
+        IsLookupEnabled = isLookupEnabled;
         _lookup = lookup;
         _notifications = notifications;
         IsActive = true;
@@ -35,8 +36,9 @@ public sealed partial class CompanyFormViewModel : ObservableObject
         _initialState = CaptureState();
     }
 
-    private CompanyFormViewModel(Company company, ICnpjLookup lookup, NotificationService notifications)
+    private CompanyFormViewModel(Company company, ICnpjLookup lookup, NotificationService notifications, bool isLookupEnabled)
     {
+        IsLookupEnabled = isLookupEnabled;
         _lookup = lookup;
         _notifications = notifications;
         _id = company.Id;
@@ -52,6 +54,8 @@ public sealed partial class CompanyFormViewModel : ObservableObject
     }
 
     public bool IsNew { get; } = true;
+
+    public bool IsLookupEnabled { get; }
 
     public string Title => IsNew ? "Nova empresa" : "Editar empresa";
 
@@ -116,7 +120,8 @@ public sealed partial class CompanyFormViewModel : ObservableObject
     [ObservableProperty]
     private string? _presumedProfitRateError;
 
-    public static CompanyFormViewModel Edit(Company company, ICnpjLookup lookup, NotificationService notifications) => new(company, lookup, notifications);
+    public static CompanyFormViewModel Edit(Company company, ICnpjLookup lookup, NotificationService notifications, bool isLookupEnabled = true) =>
+        new(company, lookup, notifications, isLookupEnabled);
 
     public bool IsDirty => CaptureState() != _initialState;
 
@@ -216,7 +221,7 @@ public sealed partial class CompanyFormViewModel : ObservableObject
 
     partial void OnPresumedProfitRateTextChanged(string value) => PresumedProfitRateError = null;
 
-    private bool CanLookup() => Cnpj.IsValid(CnpjText);
+    private bool CanLookup() => IsLookupEnabled && Cnpj.IsValid(CnpjText);
 
     [RelayCommand(CanExecute = nameof(CanLookup))]
     private async Task LookupAsync()

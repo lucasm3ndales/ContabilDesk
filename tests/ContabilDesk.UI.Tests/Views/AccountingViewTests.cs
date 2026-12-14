@@ -68,7 +68,7 @@ public sealed class AccountingViewTests : IDisposable
         var grid = view.GetVisualDescendants().OfType<DataGrid>().Single();
         grid.IsEffectivelyVisible.Should().BeTrue();
         grid.Columns.Select(column => column.Header).Should().Equal("Data", "Histórico", "Tipo", "Valor", "Classificação", "Conta", "Origem");
-        var button = view.GetVisualDescendants().OfType<IconButton>().Single();
+        var button = view.GetVisualDescendants().OfType<IconButton>().Single(button => button.Name != "PART_ClearFilters");
         button.Content.Should().Be("Conciliar");
         button.GetVisualDescendants().OfType<FASymbolIcon>().Should().NotBeEmpty();
         button.IsEnabled.Should().BeTrue();
@@ -79,7 +79,7 @@ public sealed class AccountingViewTests : IDisposable
     {
         var window = await ShowAsync(PageKeys.Statement, "Extrato bancário", withStatement: false);
 
-        window.GetVisualDescendants().OfType<StatementView>().Single().GetVisualDescendants().OfType<IconButton>().Single().IsEnabled.Should().BeFalse();
+        window.GetVisualDescendants().OfType<StatementView>().Single().GetVisualDescendants().OfType<IconButton>().Single(found => found.Name != "PART_ClearFilters").IsEnabled.Should().BeFalse();
     }
 
     [AvaloniaFact]

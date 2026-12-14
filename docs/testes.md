@@ -72,4 +72,4 @@ dotnet test ContabilDesk.sln
 dotnet test tests/ContabilDesk.UI.Tests --filter "FullyQualifiedName~NomeDaClasse"
 ```
 
-Contagem de referência (2026-12-11, após a Etapa 4): Core 301, Data 91, Sefaz 21, UI 381. Se sumir teste sem motivo, investigue.
+Contagem de referência (2026-12-13, após o botão Limpar filtros): Core 341, Data 100, Sefaz 21, UI 442. Se sumir teste sem motivo, investigue.

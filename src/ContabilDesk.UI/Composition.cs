@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using System.Threading.Tasks;
@@ -35,6 +36,11 @@ public static class Composition
             () => (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow,
             provider.GetRequiredService<NotificationService>()));
         services.AddSingleton<CompanyService>();
+        services.AddSingleton<LedgerService>();
+        services.AddSingleton<IAccountingTablesProvider>(provider => provider.GetRequiredService<LedgerService>());
+        services.AddSingleton(new AppFolders(
+            Path.GetDirectoryName(Path.GetFullPath(databasePath))!,
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ContabilDesk")));
         services.AddSingleton<WorkSelection>();
         services.AddSingleton<PeriodService>();
         services.AddSingleton<InvoiceService>();
@@ -46,6 +52,7 @@ public static class Composition
         services.AddSingleton<IFilePickerService>(_ => new FilePickerService(
             () => (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow));
         services.AddSingleton<CompaniesViewModel>();
+        services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<DocumentsViewModel>();
         services.AddSingleton<InvoicesViewModel>();
         services.AddSingleton<StatementViewModel>();

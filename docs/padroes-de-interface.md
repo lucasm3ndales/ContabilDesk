@@ -29,10 +29,16 @@ Textos: português claro, frase curta, dizer o que fazer. Título de erro padrã
 | `Notice` | Aviso na tela: `Kind` (Info, Success, Warning, Error), `Title`, `Message`, ação opcional à direita (`Content`) |
 | `KindIcon` | Ícone colorido por tipo (usado nas notificações) |
 | `FileDropZone` | Área de **envio de arquivos** (arrastar e soltar + botão). Recebe `SelectCommand` (botão) e `DropCommand` (recebe a lista de caminhos locais); só aceita arquivos; destaca ao arrastar; `IsEnabled` falso a deixa esmaecida |
-| `PageContainer` | Contêiner de **toda** página: centraliza, limita a largura (`MaxContentWidth`, padrão 1280; formulários 520), margem de 32 px, responsivo |
+| `PageContainer` | Contêiner de **toda** página: centraliza, limita a largura (`MaxContentWidth`, padrão 1280; formulários 520), margem de 32 px, responsivo. `MinContentHeight` faz a página rolar quando a janela é baixa demais (usar nas listagens) |
+| `TableViewModel<TRow>` (`ViewModels`) | Estado de **toda** listagem: busca, ordenação e paginação (10, 25, 50 ou 100 por página; padrão 10) |
+| `TableToolbar` | Linha de filtros da listagem: **busca primeiro**, filtros extras como conteúdo |
+| `TablePager` | Paginação **acima** da tabela; o conteúdo (resumo, totais) fica à esquerda |
+| `TableSort` | `controls:TableSort.Table` na `DataGrid`: o clique no cabeçalho ordena todos os registros, não só a página, e marca a coluna |
+| `DatePickerBox` | Campo de data com máscara `dd/mm/aaaa` e calendário. Usado pelo período da `TableToolbar` |
 | `TextMask` | `controls:TextMask.Pattern="AA.AAA.AAA/AAAA-00"` (`0` dígito, `A` letra ou número em maiúscula, demais literais) |
 | `NumberMask` | `controls:NumberMask.Kind="Money"` ou `"Percent"`: barra caracteres inválidos e formata ao sair do campo |
 | `IDialogService` | Modais de confirmação e de erro (fila: nunca dois ao mesmo tempo) |
+| `IFilePickerService` | Seletor de documentos, de arquivos de parâmetros (JSON) e de pasta |
 | `NotificationService` (Core) + `NotificationCenterViewModel` | Sino, painel lateral, toast e histórico (200 itens) |
 
 Ícones: **só** do conjunto `FASymbol` (não criar ícone próprio). Já em uso: `Add`, `Edit`, `Save`, `Find`, `Back`, `BlockContact` (inativar), `Undo` (reativar), `Delete`, `Accept`, `Dismiss`, `Alert` (sino), `CommentFilled`/`ImportantFilled`/`AlertUrgentFilled` (info/aviso/erro). O conjunto não tem "Info", "Warning" nem "Error"; confira o nome existente antes de usar (a compilação falha se não existir).
@@ -45,11 +51,21 @@ Textos: português claro, frase curta, dizer o que fazer. Título de erro padrã
 - A faixa superior (56 px) tem a barra de seleção (empresa e competência, só nas páginas que `RequiresSelection`) e o sino. Não colocar outra coisa ali.
 
 **Listagens**
+- Toda tabela tem, nesta ordem: `TableToolbar` (busca e depois filtros), `TablePager` e a `DataGrid` ligada ao mesmo `TableViewModel`. Nunca preencher `Rows` direto: usar `Table.Load`.
+- Tabela com data tem filtro de período: basta informar a `DateColumn` ao criar o `TableViewModel`. A barra mostra busca, período (data inicial e final, as duas inclusas) e depois os outros filtros.
+- A tela chama `Table.Follow(contexto)` ao carregar: ao mudar de empresa ou competência, o período é limpo.
+- A barra sempre tem o botão "Limpar filtros", desligado quando não há o que limpar. Ele zera a busca, o período e os filtros da tela. Todo filtro extra novo precisa ser registrado com `Table.Add(new ExtraFilter(...))` e chamar `Table.NotifyFilters()` ao mudar.
+- Todas as colunas precisam caber na janela padrão (1280 x 760); há teste para isso.
+- Ordenação: toda coluna de dados é ordenável (chave = `SortMemberPath`, registrada no `TableViewModel` com o **valor real**: data, número, não o texto formatado). Sem ordenação: "Ações" e textos livres como "Validação" (`CanUserSort="False"`).
+- Mudar busca, filtro, ordenação, tamanho da página, empresa ou competência volta à página 1; atualizar depois de uma ação mantém a página.
+- Seleção em lote vale para todas as páginas e é limpa quando a busca muda.
 - `DataGrid` com a coluna **Ações primeiro e congelada** (`FrozenColumnCount="1"`), só com `IconOnlyButton`.
 - Busca por texto: `trim`, sem diferenciar maiúsculas, acentos nem máscara (CNPJ com ou sem pontos), vários termos = todos precisam casar.
 - Filtro "Mostrar inativas" mostra **somente** as inativas.
 - Estado vazio: `Notice` "Nenhuma <coisa> cadastrada" (sem botão repetido) e "Nenhuma <coisa> encontrada" quando há filtro.
 - Cores do `DataGrid` vêm de `App.axaml` (o tema não define; sem isso o cabeçalho fica transparente).
+
+**Abas** (`TabControl`): só quando uma página reúne áreas independentes (hoje: Configurações). Estilo do `TabItem` definido uma vez em `App.axaml`. Opção simples (caixa de marcar, pasta) grava na hora, sem botão nem notificação; conjunto de campos que precisa ser gravado junto tem botão "Salvar" e pede confirmação ao sair com alteração.
 
 **Formulários**
 - Fluxo em **tela própria** (não em diálogo): cabeçalho fixo com `Voltar para <lista>` (`IconButton` ghost, `IsCancel="True"`), título, `RequiredHint`; campos; **somente** "Salvar" no rodapé (`IsDefault="True"`). Não existe botão "Cancelar".

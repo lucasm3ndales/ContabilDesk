@@ -700,4 +700,37 @@ public sealed class DocumentsViewModelTests : IDisposable
 
         viewModel.Rows.Should().HaveCount(count);
     }
+
+    [Fact]
+    public async Task Selection_CoversEveryPageAndIsClearedByTheSearch()
+    {
+        await OpenAsync();
+        var paths = Enumerable.Range(1, 12).Select(number => Write($"arquivo-{number}.txt", $"conteudo {number}")).ToList();
+        await ViewModel.AddFilesAsync(paths);
+
+        ViewModel.AllSelected = true;
+        ViewModel.Table.GoNextCommand.Execute(null);
+        var selected = (ViewModel.SelectedCount, ViewModel.Rows.All(row => row.IsSelected), ViewModel.SelectAllText);
+        ViewModel.Table.SearchText = "arquivo-1";
+        var afterSearch = (ViewModel.SelectedCount, ViewModel.AllSelected, ViewModel.Table.TotalCount);
+        ViewModel.Table.SearchText = string.Empty;
+
+        selected.Should().Be((12, true, "Selecionar todos os 12"));
+        afterSearch.Should().Be((0, false, 4));
+        ViewModel.Table.Source.Should().OnlyContain(row => !row.IsSelected);
+    }
+
+    [Fact]
+    public async Task Search_WithoutMatchExplainsInsteadOfSayingNothingWasSent()
+    {
+        await OpenAsync();
+        await ViewModel.AddFilesAsync([Write("nota.txt", "x")]);
+
+        ViewModel.Table.SearchText = "nada";
+
+        ViewModel.ShowNoResultsNotice.Should().BeTrue();
+        ViewModel.ShowEmptyNotice.Should().BeFalse();
+        ViewModel.HasRows.Should().BeFalse();
+    }
+
 }

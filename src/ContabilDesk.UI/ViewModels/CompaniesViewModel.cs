@@ -7,15 +7,18 @@ using ContabilDesk.Core.Entities;
 using ContabilDesk.Core.Notifications;
 using ContabilDesk.Core.Validation;
 using ContabilDesk.Core.Registry;
+using ContabilDesk.Core.Settings;
 using ContabilDesk.UI.Services;
 
 namespace ContabilDesk.UI.ViewModels;
 
-public sealed partial class CompaniesViewModel(CompanyService service, ICnpjLookup lookup, IDialogService dialogs, NotificationService notifications) : PageViewModel
+public sealed partial class CompaniesViewModel(CompanyService service, ICnpjLookup lookup, ISettingStore settings, IDialogService dialogs, NotificationService notifications) : PageViewModel
 {
     public override string Title => "Empresas";
 
-    public ObservableCollection<CompanyRowViewModel> Rows { get; } = [];
+    public TableViewModel<CompanyRowViewModel> Table => _table ??= CreateTable();
+
+    public ObservableCollection<CompanyRowViewModel> Rows => Table.Rows;
 
     public IReadOnlyList<RegimeOption> RegimeFilters => RegimeOption.Filter;
 
@@ -27,18 +30,17 @@ public sealed partial class CompaniesViewModel(CompanyService service, ICnpjLook
 
     public bool IsEmpty => Rows.Count == 0;
 
-    public bool HasFilter => !string.IsNullOrWhiteSpace(SearchText) || SelectedRegimeFilter.Value is not null || ShowInactive;
+    public bool HasFilter => Table.HasSearch || SelectedRegimeFilter.Value is not null || ShowInactive;
 
     public bool ShowNoCompaniesNotice => _isLoaded && IsEmpty && !HasFilter;
 
     public bool ShowNoResultsNotice => _isLoaded && IsEmpty && HasFilter;
 
+    private TableViewModel<CompanyRowViewModel>? _table;
     private int _refreshVersion;
     private bool _isLoaded;
     private bool _isAsking;
-
-    [ObservableProperty]
-    private string _searchText = string.Empty;
+    private bool _isLookupEnabled = true;
 
     [ObservableProperty]
     private RegimeOption _selectedRegimeFilter = RegimeOption.Any;
@@ -86,16 +88,27 @@ public sealed partial class CompaniesViewModel(CompanyService service, ICnpjLook
         }
     }
 
-    public override Task ActivateAsync()
+    public override async Task ActivateAsync()
     {
         Form = null;
-        return RefreshAsync();
+
+        try
+        {
+            _isLookupEnabled = await settings.GetAsync(SettingKeys.CnpjLookup) != "false";
+        }
+        catch (Exception exception)
+        {
+            Trace.TraceError(exception.ToString());
+            _isLookupEnabled = false;
+        }
+
+        await RefreshAsync();
     }
 
     public async Task RefreshAsync()
     {
         var version = ++_refreshVersion;
-        var filter = new CompanyFilter(SearchText, SelectedRegimeFilter.Value, ShowInactive);
+        var filter = new CompanyFilter(Table.SearchText, SelectedRegimeFilter.Value, ShowInactive);
         IReadOnlyList<Company> companies;
 
         try
@@ -118,12 +131,7 @@ public sealed partial class CompaniesViewModel(CompanyService service, ICnpjLook
         }
 
         _isLoaded = true;
-        Rows.Clear();
-
-        foreach (var company in companies)
-        {
-            Rows.Add(new CompanyRowViewModel(company, Edit, ToggleActiveAsync));
-        }
+        Table.Load(companies.Select(company => new CompanyRowViewModel(company, Edit, ToggleActiveAsync)));
 
         OnPropertyChanged(nameof(HasRows));
         OnPropertyChanged(nameof(IsEmpty));
@@ -133,7 +141,7 @@ public sealed partial class CompaniesViewModel(CompanyService service, ICnpjLook
     }
 
     [RelayCommand]
-    private void NewCompany() => Form = new CompanyFormViewModel(lookup, notifications);
+    private void NewCompany() => Form = new CompanyFormViewModel(lookup, notifications, _isLookupEnabled);
 
     [RelayCommand]
     private async Task Back()
@@ -184,7 +192,7 @@ public sealed partial class CompaniesViewModel(CompanyService service, ICnpjLook
 
     private static string Describe(string legalName, string cnpj) => $"{legalName.Trim()} · {Cnpj.Format(cnpj)}";
 
-    private void Edit(CompanyRowViewModel row) => Form = CompanyFormViewModel.Edit(row.Company, lookup, notifications);
+    private void Edit(CompanyRowViewModel row) => Form = CompanyFormViewModel.Edit(row.Company, lookup, notifications, _isLookupEnabled);
 
     private async Task ToggleActiveAsync(CompanyRowViewModel row)
     {
@@ -211,9 +219,29 @@ public sealed partial class CompaniesViewModel(CompanyService service, ICnpjLook
         return dialogs.ShowErrorAsync("Algo deu errado", $"{message} Tente novamente; se o problema continuar, feche e abra o aplicativo.");
     }
 
-    partial void OnSearchTextChanged(string value) => _ = RefreshAsync();
+    private TableViewModel<CompanyRowViewModel> CreateTable()
+    {
+        var table = new TableViewModel<CompanyRowViewModel>(new Dictionary<string, Func<CompanyRowViewModel, object>>
+        {
+            [nameof(CompanyRowViewModel.LegalName)] = row => row.LegalName,
+            [nameof(CompanyRowViewModel.CnpjText)] = row => row.CnpjText,
+            [nameof(CompanyRowViewModel.Regime)] = row => row.Regime,
+            [nameof(CompanyRowViewModel.Situation)] = row => row.Situation
+        });
+        table.Add(new ExtraFilter(() => SelectedRegimeFilter != RegimeOption.Any, () => SelectedRegimeFilter = RegimeOption.Any));
+        table.Add(new ExtraFilter(() => ShowInactive, () => ShowInactive = false));
+        table.Filtered += () => _ = RefreshAsync();
+        return table;
+    }
 
-    partial void OnSelectedRegimeFilterChanged(RegimeOption value) => _ = RefreshAsync();
+    partial void OnSelectedRegimeFilterChanged(RegimeOption value) => ApplyFilter();
 
-    partial void OnShowInactiveChanged(bool value) => _ = RefreshAsync();
+    partial void OnShowInactiveChanged(bool value) => ApplyFilter();
+
+    private void ApplyFilter()
+    {
+        Table.ResetPage();
+        Table.NotifyFilters();
+        _ = RefreshAsync();
+    }
 }

@@ -26,7 +26,9 @@ public sealed class InvoiceRowViewModel(Invoice invoice)
 
     public string TotalText => MoneyText.Format(Invoice.TotalAmount);
 
-    public string TaxText => MoneyText.Format(Invoice.Icms + Invoice.Pis + Invoice.Cofins + Invoice.Iss + Invoice.Ibs + Invoice.Cbs);
+    public decimal TaxAmount => Invoice.Icms + Invoice.Pis + Invoice.Cofins + Invoice.Iss + Invoice.Ibs + Invoice.Cbs;
+
+    public string TaxText => MoneyText.Format(TaxAmount);
 
     public string ItemsText => Invoice.Items.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
 

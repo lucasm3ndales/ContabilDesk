@@ -214,6 +214,17 @@ Setting
 
 ---
 
+A partir das Configurações (Etapa 1):
+
+```
+LedgerAccount   Id, Code (único), Name, IsActive
+KeywordRule     Id, Keyword, Direction (Debit | Credit | Both), AccountCode, IsActive
+```
+
+As contas do banco, de clientes e de fornecedores ficam em `Setting`.
+
+---
+
 ## 6. Telas
 
 ### 6.0 Menu lateral (estrutura e fluxo)
@@ -291,7 +302,7 @@ Ordem do fluxo no mês: cadastrar a empresa (e o certificado) → abrir a compet
 
 ### 6.7 Configurações
 - Pasta de dados e pasta de saídas.
-- Tabelas de parâmetros (leitura, com opção de importar nova versão).
+- Plano de contas, regras de classificação e contas dos lançamentos (edição, com importação de JSON). Tabelas de impostos e folha, quando vierem: leitura e importação.
 - Certificado A1 (fase 2).
 - **Consulta de CNPJ na internet**: liga/desliga (o CNPJ digitado é enviado a um serviço público; ver `decisoes.md`).
 - **Aba "Agentes de IA"** (Fase 4, seção 16.3.1): liga/desliga e permissões do agente.
@@ -514,7 +525,9 @@ Cada etapa termina com algo testável. Vibe coding: uma etapa por vez, testar e 
 - [x] Tela de empresas: cadastrar, editar, listar, inativar e reativar.
 - [x] Validação de CNPJ (numérico e alfanumérico).
 - [x] Busca de dados pelo CNPJ (BrasilAPI com Minha Receita de reserva): preenche razão social e sugere o regime.
-- [ ] Chave liga/desliga da busca de CNPJ em Configurações (quando a tela existir).
+- [x] Chave liga/desliga da busca de CNPJ em Configurações.
+- [x] Tela Configurações: pasta de dados (consulta), pasta de saídas, plano de contas, regras de classificação, contas dos lançamentos e importação de parâmetros. O ambiente das consultas fica para a Fase 3, junto com a SEFAZ.
+- [x] Listagens com busca, período, filtros, ordenação por coluna e paginação (10, 25, 50, 100) em todas as tabelas.
 - [x] Seletor de empresa e competência no topo das telas do fechamento (lembra a última escolha).
 - [x] Persistência do tema (`Setting`).
 - [x] Criar a competência (`Period`) ao abrir um mês pela primeira vez (feito na Etapa 2: `PeriodService.EnsureAsync`).
@@ -541,7 +554,7 @@ Cada etapa termina com algo testável. Vibe coding: uma etapa por vez, testar e 
 - [x] Conciliação: recebimento, pagamento, regras por palavra-chave, pendência (`ReconciliationService`).
 - [x] Partidas dobradas sugeridas (`JournalEntry`), com confirmação linha a linha na tela Lançamentos.
 - [x] Telas Extrato bancário (botão Conciliar) e Lançamentos.
-- [ ] Pendente: editar as contas de um lançamento e reclassificar um movimento à mão; conta do banco por empresa (hoje uma só em `chart-of-accounts.json`); tela Pendências; validar o leitor de PDF com extratos reais dos bancos do escritório; trocar os `tables/*.json` de exemplo pelo plano de contas e regras reais do contador.
+- [ ] Pendente: editar as contas de um lançamento e reclassificar um movimento à mão; conta do banco por empresa (hoje uma só, em Configurações); tela Pendências; validar o leitor de PDF com extratos reais dos bancos do escritório; cadastrar (ou importar) o plano de contas e as regras reais do contador.
 
 ### Etapa 5: Folha (3 a 4 dias)
 - [ ] Leitura de LANCAMENTOS_FOLHA (Excel).
@@ -552,7 +565,7 @@ Cada etapa termina com algo testável. Vibe coding: uma etapa por vez, testar e 
 ### Etapa 6: Revisão e exportação (2 a 3 dias)
 - [ ] Geração da planilha REVISAO com ClosedXML (abas do escopo).
 - [ ] Tela de pendências com "Revisado" e "Observação".
-- [ ] Tela de lançamentos com confirmação.
+- [x] Tela de lançamentos com confirmação (feita na Etapa 4).
 
 ### Etapa 7: Release e atualização (2 dias)
 - [ ] Workflow de CI (build e testes).

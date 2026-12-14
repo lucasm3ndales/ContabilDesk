@@ -21,8 +21,10 @@ public sealed partial class DocumentsViewModel(
 {
     private const int MaxListedProblems = 3;
 
+    private TableViewModel<DocumentRowViewModel>? _table;
     private int _refreshVersion;
     private bool _isLoaded;
+    private int _listedCount;
     private bool _isSubscribed;
     private bool _isSyncingSelection;
     private Period? _period;
@@ -31,7 +33,9 @@ public sealed partial class DocumentsViewModel(
 
     public override bool RequiresSelection => true;
 
-    public ObservableCollection<DocumentRowViewModel> Rows { get; } = [];
+    public TableViewModel<DocumentRowViewModel> Table => _table ??= CreateTable();
+
+    public ObservableCollection<DocumentRowViewModel> Rows => Table.Rows;
 
     public bool HasCompany => selection.Company is not null;
 
@@ -43,7 +47,9 @@ public sealed partial class DocumentsViewModel(
 
     public bool HasRows => Rows.Count > 0;
 
-    public bool ShowTableNotice => _isLoaded && HasCompany && Rows.Count == 0;
+    public bool ShowTableNotice => _isLoaded && HasCompany && _listedCount == 0;
+
+    public bool ShowNoResultsNotice => _isLoaded && HasCompany && _listedCount > 0 && Table.TotalCount == 0;
 
     public bool ShowEmptyNotice => ShowTableNotice && !ShowTrash;
 
@@ -88,6 +94,7 @@ public sealed partial class DocumentsViewModel(
     {
         var version = ++_refreshVersion;
         var company = selection.Company;
+        Table.Follow((company?.Id, selection.Period));
         IReadOnlyList<Document> listed = [];
         Period? period = null;
 
@@ -116,15 +123,12 @@ public sealed partial class DocumentsViewModel(
 
         _period = period;
         _isLoaded = true;
-        Rows.Clear();
+        _listedCount = listed.Count;
         _isSyncingSelection = true;
         AllSelected = false;
         _isSyncingSelection = false;
 
-        foreach (var document in listed)
-        {
-            Rows.Add(new DocumentRowViewModel(document, row => TrashAsync([row]), row => RestoreAsync([row]), row => MoveAsync([row]), OnRowSelectionChanged));
-        }
+        Table.Load(listed.Select(document => new DocumentRowViewModel(document, row => TrashAsync([row]), row => RestoreAsync([row]), row => MoveAsync([row]), OnRowSelectionChanged)));
 
         OnPropertyChanged(nameof(HasCompany));
         OnPropertyChanged(nameof(HasNoCompany));
@@ -134,6 +138,7 @@ public sealed partial class DocumentsViewModel(
         OnPropertyChanged(nameof(ShowTableNotice));
         OnPropertyChanged(nameof(ShowEmptyNotice));
         OnPropertyChanged(nameof(ShowEmptyTrashNotice));
+        OnPropertyChanged(nameof(ShowNoResultsNotice));
         OnRowSelectionChanged();
     }
 
@@ -224,15 +229,17 @@ public sealed partial class DocumentsViewModel(
         }
     }
 
-    public IReadOnlyList<DocumentRowViewModel> SelectedRows => Rows.Where(row => row.IsSelected).ToList();
+    public IReadOnlyList<DocumentRowViewModel> SelectedRows => Table.Items.Where(row => row.IsSelected).ToList();
 
-    public int SelectedCount => Rows.Count(row => row.IsSelected);
+    public int SelectedCount => Table.Items.Count(row => row.IsSelected);
 
     public bool HasSelection => SelectedCount > 0;
 
     public bool CanTrashSelection => HasSelection && !ShowTrash;
 
     public bool CanRestoreSelection => HasSelection && ShowTrash;
+
+    public string SelectAllText => Table.PageCount > 1 ? $"Selecionar todos os {Table.TotalCount}" : "Selecionar todos";
 
     public string SelectionText => SelectedCount == 1 ? "1 arquivo selecionado" : $"{SelectedCount} arquivos selecionados";
 
@@ -263,7 +270,7 @@ public sealed partial class DocumentsViewModel(
     {
         _isSyncingSelection = true;
 
-        foreach (var row in Rows)
+        foreach (var row in Table.Items)
         {
             row.IsSelected = value;
         }
@@ -280,7 +287,7 @@ public sealed partial class DocumentsViewModel(
         }
 
         _isSyncingSelection = true;
-        AllSelected = Rows.Count > 0 && Rows.All(row => row.IsSelected);
+        AllSelected = Table.TotalCount > 0 && Table.Items.All(row => row.IsSelected);
         _isSyncingSelection = false;
 
         OnPropertyChanged(nameof(SelectedCount));
@@ -288,6 +295,7 @@ public sealed partial class DocumentsViewModel(
         OnPropertyChanged(nameof(CanTrashSelection));
         OnPropertyChanged(nameof(CanRestoreSelection));
         OnPropertyChanged(nameof(SelectionText));
+        OnPropertyChanged(nameof(SelectAllText));
     }
 
     private async Task TrashAsync(IReadOnlyList<DocumentRowViewModel> rows)
@@ -430,7 +438,44 @@ public sealed partial class DocumentsViewModel(
         }
     }
 
-    private void OnSelectionChanged() => _ = RefreshAsync();
+    private void OnSelectionChanged()
+    {
+        Table.ResetPage();
+        _ = RefreshAsync();
+    }
+
+    private TableViewModel<DocumentRowViewModel> CreateTable()
+    {
+        var table = new TableViewModel<DocumentRowViewModel>(
+            new Dictionary<string, Func<DocumentRowViewModel, object>>
+            {
+                [nameof(DocumentRowViewModel.Name)] = row => row.Name,
+                [nameof(DocumentRowViewModel.KindText)] = row => row.KindText,
+                ["Document.Size"] = row => row.Document.Size,
+                ["Document.UploadedAt"] = row => row.Document.UploadedAt,
+                [nameof(DocumentRowViewModel.StatusText)] = row => row.StatusText
+            },
+            row => [row.Name, row.KindText, row.StatusText, row.Message, row.UploadedText],
+            new DateColumn<DocumentRowViewModel>("Enviado em", row => row.Document.UploadedAt));
+        table.Add(new ExtraFilter(() => ShowTrash, () => ShowTrash = false));
+        table.Filtered += OnSearched;
+        return table;
+    }
+
+    private void OnSearched()
+    {
+        _isSyncingSelection = true;
+
+        foreach (var row in Table.Source)
+        {
+            row.IsSelected = false;
+        }
+
+        _isSyncingSelection = false;
+        OnRowSelectionChanged();
+        OnPropertyChanged(nameof(HasRows));
+        OnPropertyChanged(nameof(ShowNoResultsNotice));
+    }
 
     private Task FailAsync(Exception exception, string message)
     {
@@ -438,5 +483,10 @@ public sealed partial class DocumentsViewModel(
         return dialogs.ShowErrorAsync("Algo deu errado", $"{message} Tente novamente; se o problema continuar, feche e abra o aplicativo.");
     }
 
-    partial void OnShowTrashChanged(bool value) => _ = RefreshAsync();
+    partial void OnShowTrashChanged(bool value)
+    {
+        Table.ResetPage();
+        Table.NotifyFilters();
+        _ = RefreshAsync();
+    }
 }

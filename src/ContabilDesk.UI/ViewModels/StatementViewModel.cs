@@ -18,6 +18,8 @@ public sealed partial class StatementViewModel(
     IDialogService dialogs,
     NotificationService notifications) : PageViewModel
 {
+    private TableViewModel<StatementRowViewModel>? _table;
+    private int _toggledCount;
     private int _refreshVersion;
     private bool _isLoaded;
     private bool _isSubscribed;
@@ -27,7 +29,9 @@ public sealed partial class StatementViewModel(
 
     public override bool RequiresSelection => true;
 
-    public ObservableCollection<StatementRowViewModel> Rows { get; } = [];
+    public TableViewModel<StatementRowViewModel> Table => _table ??= CreateTable();
+
+    public ObservableCollection<StatementRowViewModel> Rows => Table.Rows;
 
     public bool HasCompany => selection.Company is not null;
 
@@ -39,7 +43,9 @@ public sealed partial class StatementViewModel(
 
     public bool ShowEmptyNotice => _isLoaded && HasCompany && !_hasEntries;
 
-    public bool ShowNoResultsNotice => _isLoaded && HasCompany && _hasEntries && Rows.Count == 0;
+    public bool ShowNoResultsNotice => _isLoaded && HasCompany && _hasEntries && _toggledCount == 0;
+
+    public bool ShowNoMatchesNotice => _isLoaded && HasCompany && _toggledCount > 0 && Table.TotalCount == 0;
 
     public string Subtitle => selection.Company is null
         ? string.Empty
@@ -80,6 +86,7 @@ public sealed partial class StatementViewModel(
     {
         var version = ++_refreshVersion;
         var company = selection.Company;
+        Table.Follow((company?.Id, selection.Period));
         IReadOnlyList<StatementEntry> listed = [];
         Period? period = null;
 
@@ -109,12 +116,9 @@ public sealed partial class StatementViewModel(
         _period = period;
         _isLoaded = true;
         _hasEntries = listed.Count > 0;
-        Rows.Clear();
-
-        foreach (var entry in listed.Where(entry => !OnlyUnclassified || entry.Classification == StatementClassification.None))
-        {
-            Rows.Add(new StatementRowViewModel(entry));
-        }
+        var toggled = listed.Where(entry => !OnlyUnclassified || entry.Classification == StatementClassification.None).ToList();
+        _toggledCount = toggled.Count;
+        Table.Load(toggled.Select(entry => new StatementRowViewModel(entry)));
 
         var credits = listed.Where(entry => entry.Kind == StatementEntryKind.Credit).Sum(entry => entry.Amount);
         var debits = listed.Where(entry => entry.Kind == StatementEntryKind.Debit).Sum(entry => entry.Amount);
@@ -130,6 +134,7 @@ public sealed partial class StatementViewModel(
         OnPropertyChanged(nameof(CanReconcile));
         OnPropertyChanged(nameof(ShowEmptyNotice));
         OnPropertyChanged(nameof(ShowNoResultsNotice));
+        OnPropertyChanged(nameof(ShowNoMatchesNotice));
         OnPropertyChanged(nameof(Summary));
     }
 
@@ -152,7 +157,7 @@ public sealed partial class StatementViewModel(
         }
         catch (AccountingTablesException exception)
         {
-            await dialogs.ShowErrorAsync("Tabelas de parâmetros inválidas", exception.Message);
+            await dialogs.ShowErrorAsync("Revise as configurações", exception.Message);
             return;
         }
         catch (Exception exception)
@@ -172,7 +177,38 @@ public sealed partial class StatementViewModel(
         await RefreshAsync();
     }
 
-    private void OnSelectionChanged() => _ = RefreshAsync();
+    private void OnSelectionChanged() => ApplyFilter();
+
+    private void ApplyFilter()
+    {
+        Table.ResetPage();
+        Table.NotifyFilters();
+        _ = RefreshAsync();
+    }
+
+    private TableViewModel<StatementRowViewModel> CreateTable()
+    {
+        var table = new TableViewModel<StatementRowViewModel>(
+            new Dictionary<string, Func<StatementRowViewModel, object>>
+            {
+                ["Entry.Date"] = row => row.Entry.Date,
+                [nameof(StatementRowViewModel.Description)] = row => row.Description,
+                [nameof(StatementRowViewModel.KindText)] = row => row.KindText,
+                [nameof(StatementRowViewModel.SignedAmount)] = row => row.SignedAmount,
+                [nameof(StatementRowViewModel.CategoryText)] = row => row.CategoryText,
+                [nameof(StatementRowViewModel.AccountText)] = row => row.AccountText,
+                [nameof(StatementRowViewModel.SourceText)] = row => row.SourceText
+            },
+            row => [row.DateText, row.Description, row.KindText, row.AmountText, MoneyText.Plain(row.Entry.Amount), row.CategoryText, row.AccountText, row.SourceText],
+            new DateColumn<StatementRowViewModel>("Data", row => row.Entry.Date));
+        table.Add(new ExtraFilter(() => OnlyUnclassified, () => OnlyUnclassified = false));
+        table.Filtered += () =>
+        {
+            OnPropertyChanged(nameof(HasRows));
+            OnPropertyChanged(nameof(ShowNoMatchesNotice));
+        };
+        return table;
+    }
 
     private Task FailAsync(Exception exception, string message)
     {
@@ -180,5 +216,5 @@ public sealed partial class StatementViewModel(
         return dialogs.ShowErrorAsync("Algo deu errado", $"{message} Tente novamente; se o problema continuar, feche e abra o aplicativo.");
     }
 
-    partial void OnOnlyUnclassifiedChanged(bool value) => _ = RefreshAsync();
+    partial void OnOnlyUnclassifiedChanged(bool value) => ApplyFilter();
 }

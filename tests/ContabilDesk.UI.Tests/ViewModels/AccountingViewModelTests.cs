@@ -138,7 +138,7 @@ public sealed class AccountingViewModelTests : IDisposable
         await Statement.ReconcileCommand.ExecuteAsync(null);
 
         var error = _context.Dialogs.Errors.Should().ContainSingle().Subject;
-        error.Title.Should().Be("Tabelas de parâmetros inválidas");
+        error.Title.Should().Be("Revise as configurações");
         error.Message.Should().Contain("classification-rules.json");
         (await _context.NotificationRepository.ListAsync(200)).Should().NotContain(item => item.Title == "Conciliação concluída");
         Statement.IsRunning.Should().BeFalse();
@@ -166,6 +166,55 @@ public sealed class AccountingViewModelTests : IDisposable
 
         Statement.Rows.Should().ContainSingle().Which.Description.Should().Be("COISA ESTRANHA");
         Statement.OnlyUnclassified = false;
+    }
+
+    [Fact]
+    public async Task Search_FiltersStatementAndJournalByTextAndValueWithoutChangingTheSummary()
+    {
+        await OpenAsync(Ofx(("20261105", "-12.00", "A1", "TARIFA MENSAL"), ("20261107", "-1500.00", "A3", "ALUGUEL")));
+        await Statement.ReconcileCommand.ExecuteAsync(null);
+        await Journal.RefreshAsync();
+        var summary = Statement.Summary;
+
+        Statement.Table.SearchText = "tarifa";
+        var byText = Statement.Rows.Select(row => row.Description).ToList();
+        Statement.Table.SearchText = "1500";
+        var byValue = Statement.Rows.Select(row => row.Description).ToList();
+        Statement.Table.SearchText = "nada";
+        Journal.Table.SearchText = "nada";
+        var statementMatches = (Statement.ShowNoMatchesNotice, Statement.ShowNoResultsNotice, Statement.ShowEmptyNotice);
+        var journalMatches = (Journal.ShowNoMatchesNotice, Journal.ShowNoResultsNotice, Journal.ShowEmptyNotice);
+
+        byText.Should().Equal("TARIFA MENSAL");
+        byValue.Should().Equal("ALUGUEL");
+        statementMatches.Should().Be((true, false, false));
+        journalMatches.Should().Be((true, false, false));
+        Statement.Summary.Should().Be(summary);
+        Statement.Table.SearchText = string.Empty;
+        Journal.Table.SearchText = string.Empty;
+    }
+
+    [Fact]
+    public async Task Period_FiltersByDateAndIsForgottenWithAnotherMonth()
+    {
+        await OpenAsync(Ofx(("20261105", "-12.00", "A1", "TARIFA MENSAL"), ("20261120", "-9.00", "A3", "ALUGUEL")));
+        await Statement.ReconcileCommand.ExecuteAsync(null);
+        await Journal.RefreshAsync();
+
+        Statement.Table.StartDate = new DateTime(2026, 11, 10);
+        Journal.Table.EndDate = new DateTime(2026, 11, 10);
+        var statement = Statement.Rows.Select(row => row.Description).ToList();
+        var journal = Journal.Rows.Count;
+        await _context.Selection.SelectPeriodAsync(new YearMonth(2026, 10));
+        await _context.Selection.SelectPeriodAsync(new YearMonth(2026, 11));
+        await Statement.RefreshAsync();
+        await Journal.RefreshAsync();
+
+        statement.Should().Equal("ALUGUEL");
+        journal.Should().Be(1);
+        Statement.Table.HasDates.Should().BeFalse();
+        Journal.Table.HasDates.Should().BeFalse();
+        Statement.Rows.Should().HaveCount(2);
     }
 
     [Fact]

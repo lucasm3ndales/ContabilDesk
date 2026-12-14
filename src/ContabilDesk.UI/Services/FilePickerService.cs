@@ -5,7 +5,33 @@ namespace ContabilDesk.UI.Services;
 
 public sealed class FilePickerService(Func<Window?> ownerProvider) : IFilePickerService
 {
-    public async Task<IReadOnlyList<string>> PickFilesAsync(string title)
+    public Task<IReadOnlyList<string>> PickFilesAsync(string title) => OpenAsync(title,
+    [
+        new FilePickerFileType("Notas, extratos e planilhas") { Patterns = ["*.xml", "*.ofx", "*.pdf", "*.xlsx", "*.xlsm"] },
+        FilePickerFileTypes.All
+    ]);
+
+    public Task<IReadOnlyList<string>> PickParametersAsync(string title) => OpenAsync(title,
+    [
+        new FilePickerFileType("Parâmetros (JSON)") { Patterns = ["*.json"] },
+        FilePickerFileTypes.All
+    ]);
+
+    public async Task<string?> PickFolderAsync(string title)
+    {
+        var owner = ownerProvider();
+
+        if (owner is null)
+        {
+            return null;
+        }
+
+        var folders = await owner.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = title, AllowMultiple = false });
+
+        return folders.Select(folder => folder.TryGetLocalPath()).OfType<string>().FirstOrDefault();
+    }
+
+    private async Task<IReadOnlyList<string>> OpenAsync(string title, IReadOnlyList<FilePickerFileType> types)
     {
         var owner = ownerProvider();
 
@@ -18,11 +44,7 @@ public sealed class FilePickerService(Func<Window?> ownerProvider) : IFilePicker
         {
             Title = title,
             AllowMultiple = true,
-            FileTypeFilter =
-            [
-                new FilePickerFileType("Notas, extratos e planilhas") { Patterns = ["*.xml", "*.ofx", "*.pdf", "*.xlsx", "*.xlsm"] },
-                FilePickerFileTypes.All
-            ]
+            FileTypeFilter = types
         });
 
         return files.Select(file => file.TryGetLocalPath()).OfType<string>().ToList();

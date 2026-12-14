@@ -21,4 +21,20 @@ public sealed class FakeFilePickerService : IFilePickerService
 
         return Task.FromResult(Answer);
     }
+
+    public IReadOnlyList<string> ParametersAnswer { get; set; } = [];
+
+    public string? FolderAnswer { get; set; }
+
+    public Task<IReadOnlyList<string>> PickParametersAsync(string title)
+    {
+        Titles.Add(title);
+        return Task.FromResult(ParametersAnswer);
+    }
+
+    public Task<string?> PickFolderAsync(string title)
+    {
+        Titles.Add(title);
+        return Task.FromResult(FolderAnswer);
+    }
 }

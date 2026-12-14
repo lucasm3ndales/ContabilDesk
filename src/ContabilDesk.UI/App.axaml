@@ -107,6 +107,7 @@
 
     <Application.DataTemplates>
         <DataTemplate DataType="vm:CompaniesViewModel"><views:CompaniesView /></DataTemplate>
+        <DataTemplate DataType="vm:SettingsViewModel"><views:SettingsView /></DataTemplate>
         <DataTemplate DataType="vm:StatementViewModel"><views:StatementView /></DataTemplate>
         <DataTemplate DataType="vm:JournalViewModel"><views:JournalView /></DataTemplate>
         <DataTemplate DataType="vm:InvoicesViewModel"><views:InvoicesView /></DataTemplate>
@@ -134,6 +135,11 @@
         </Style>
         <Style Selector="ui|FANavigationViewItem">
             <Setter Property="FontSize" Value="13" />
+        </Style>
+        <Style Selector="TabItem">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="MinHeight" Value="36" />
         </Style>
         <Style Selector="DataGridColumnHeader">
             <Setter Property="FontWeight" Value="SemiBold" />

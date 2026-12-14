@@ -19,6 +19,8 @@ Formato: **sintoma → causa → solução**. Acrescente aqui tudo que custar ma
 - **Menu lateral muda de seleção mesmo com navegação recusada** → depois do `NavigateAsync`, ressincronizar com `Dispatcher.UIThread.Post(..., DispatcherPriority.Background)` (o item selecionado é o que combina com `CurrentPage.Title`).
 - **ViewModel atualizando coleção fora da thread de UI** → `NotificationCenterViewModel` captura `SynchronizationContext.Current` na criação e posta nele; siga o mesmo padrão para eventos vindos de tarefas em segundo plano.
 - **Clique fora do painel não fecha** → só elementos com fundo recebem cliques: o fundo do painel é um `Button.backdrop` com `Background="Transparent"`, que ocupa a janela e fecha ao clicar.
+- **`CalendarDatePicker` sem texto de exemplo** → o `PlaceholderText` não chega à caixa interna quando o formato é customizado, e texto inválido é desfeito em silêncio → usar o `DatePickerBox`, que repassa o texto, aplica a máscara e reage a `DateValidationError`.
+
 
 ## Dados / EF Core / SQLite
 

@@ -39,7 +39,9 @@ if (tablesFolder is null)
 
 var services = new ServiceCollection();
 services.AddData(options.DatabasePath);
-services.AddSingleton<IAccountingTablesProvider>(new JsonAccountingTablesProvider([tablesFolder]));
+services.AddSingleton<IAccountingFiles>(new JsonAccountingTablesProvider([tablesFolder]));
+services.AddSingleton<LedgerService>();
+services.AddSingleton<IAccountingTablesProvider>(provider => provider.GetRequiredService<LedgerService>());
 services.AddSingleton(TimeProvider.System);
 services.AddSingleton<NotificationService>();
 services.AddSingleton<CompanyService>();

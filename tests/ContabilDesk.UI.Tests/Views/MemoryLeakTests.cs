@@ -77,6 +77,9 @@ public sealed class MemoryLeakTests : IDisposable
             await _context.MainWindow.NavigateAsync(PageKeys.Journal, "Lançamentos");
             Dispatcher.UIThread.RunJobs();
             Track<JournalView>(window, views);
+            await _context.MainWindow.NavigateAsync(PageKeys.Settings, "Configurações");
+            Dispatcher.UIThread.RunJobs();
+            Track<SettingsView>(window, views);
             await _context.MainWindow.NavigateAsync(PageKeys.Companies, "Empresas");
             Dispatcher.UIThread.RunJobs();
             _context.Companies.NewCompanyCommand.Execute(null);

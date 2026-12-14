@@ -20,7 +20,7 @@ ViewModels não usam tipos do Avalonia. Exceção aceita: o enum `ContabilDesk.U
 
 ```
 src/ContabilDesk.Core/
-  Entities/        Company, Setting, Notification, enums (TaxRegime, SimplesAnnex, NotificationKind)
+  Entities/        Company, Setting, Notification, LedgerAccount, KeywordRule, enums (TaxRegime, SimplesAnnex, NotificationKind)
   Companies/       ICompanyRepository, CompanyService, CompanyFilter, SaveResult, ValidationError
   Notifications/   INotificationRepository, NotificationService
   Periods/         YearMonth
@@ -30,7 +30,7 @@ src/ContabilDesk.Core/
   Validation/      Cnpj (numérico e alfanumérico)
   Documents/       DocumentService, IDocumentProcessor (um processador por tipo de arquivo), detector de tipo
   Invoices/        InvoiceReader, InvoiceService (notas e pendências fiscais)
-  Accounting/      OfxReader, PdfStatementReader (PdfPig), StatementService, ReconciliationService, tabelas de contas e regras
+  Accounting/      OfxReader, PdfStatementReader (PdfPig), StatementService, ReconciliationService, LedgerService (plano de contas e regras)
 src/ContabilDesk.Data/
   Configurations/  uma IEntityTypeConfiguration por entidade
   Repositories/    CompanyRepository, NotificationRepository, SettingStore
@@ -41,7 +41,7 @@ src/ContabilDesk.UI/
   Controls/        IconButton, IconOnlyButton, FormField, RequiredHint, Notice, KindIcon, PageContainer, TextMask, NumberMask, MaskPattern
   Services/        IDialogService/DialogService, IThemeService/ThemeService
   ViewModels/      uma página = um PageViewModel; formulário e linha em classes próprias
-  Views/           MainWindow, CompaniesView, SelectionBarView, NotificationBellView, NotificationOverlayView, PlaceholderPageView
+  Views/           MainWindow, CompaniesView, SettingsView, SelectionBarView, NotificationBellView, NotificationOverlayView, PlaceholderPageView
   Styles/Controls.axaml   estilos dos componentes
   Composition.cs   registro de tudo no contêiner
 ```
@@ -59,9 +59,11 @@ src/ContabilDesk.UI/
 - Data e hora local gravadas como `DateTime` (`TimeProvider.GetLocalNow().DateTime`). Ordenar por `Id`, não por data (o provedor do SQLite não ordena `DateTimeOffset`).
 - Mudança de modelo = migração (skill `nova-migracao`).
 
-## Parâmetros em arquivo
+## Parâmetros (plano de contas e regras)
 
-`tables/*.json` (plano de contas e regras de classificação) saem junto com o aplicativo. Uma cópia em `LocalApplicationData/ContabilDesk/tables/` tem prioridade (`JsonAccountingTablesProvider`). Os arquivos do repositório são exemplos para o contador revisar.
+Ficam no SQLite (`LedgerAccount`, `KeywordRule` e três chaves de `Setting` para as contas dos lançamentos) e são editados em **Configurações**. `LedgerService` é o dono das regras e também implementa `IAccountingTablesProvider`, usado pela conciliação.
+
+`tables/*.json` saem junto com o aplicativo e servem de **carga inicial** (só quando não há nenhuma conta no banco) e de formato de importação. No primeiro uso, uma cópia em `LocalApplicationData/ContabilDesk/tables/` tem prioridade (`JsonAccountingTablesProvider`). Alterar os JSON depois da carga **não muda nada**: use "Importar parâmetros".
 
 ## Padrões do núcleo
 

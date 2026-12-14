@@ -373,7 +373,7 @@ public class MainWindowTests
         await _context.Companies.ActivateAsync();
         Dispatcher.UIThread.RunJobs();
 
-        var buttons = window.GetVisualDescendants().OfType<IconOnlyButton>().Where(button => button.IsEffectivelyVisible).ToList();
+        var buttons = window.GetVisualDescendants().OfType<DataGrid>().Single().GetVisualDescendants().OfType<IconOnlyButton>().Where(button => button.IsEffectivelyVisible).ToList();
 
         buttons.Select(button => button.Label).Should().Equal("Editar empresa", "Inativar empresa");
         buttons.Should().OnlyContain(button => button.Content is FluentAvalonia.UI.Controls.FASymbolIcon);
@@ -395,7 +395,7 @@ public class MainWindowTests
         await _context.Companies.ActivateAsync();
         Dispatcher.UIThread.RunJobs();
 
-        window.GetVisualDescendants().OfType<IconOnlyButton>().Where(button => button.IsEffectivelyVisible)
+        window.GetVisualDescendants().OfType<DataGrid>().Single().GetVisualDescendants().OfType<IconOnlyButton>().Where(button => button.IsEffectivelyVisible)
             .Select(button => button.Label).Should().Equal("Editar empresa", "Reativar empresa");
     }
 

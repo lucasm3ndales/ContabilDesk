@@ -7,8 +7,8 @@
              x:DataType="vm:CompaniesViewModel">
 
     <Grid>
-        <controls:PageContainer IsVisible="{Binding IsListing}">
-        <Grid RowDefinitions="Auto,Auto,*">
+        <controls:PageContainer MinContentHeight="420" IsVisible="{Binding IsListing}">
+        <Grid RowDefinitions="Auto,Auto,Auto,*">
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" VerticalAlignment="Center" />
                 <controls:IconButton Grid.Column="1"
@@ -18,19 +18,20 @@
                                      Command="{Binding NewCompanyCommand}" />
             </Grid>
 
-            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="12" Margin="0,24,0,16">
-                <TextBox Width="340"
-                         PlaceholderText="Buscar por razão social ou CNPJ"
-                         Text="{Binding SearchText}" />
-                <ComboBox Width="200"
-                          ItemsSource="{Binding RegimeFilters}"
-                          SelectedItem="{Binding SelectedRegimeFilter}" />
-                <CheckBox Content="Mostrar inativas" IsChecked="{Binding ShowInactive}" />
-            </StackPanel>
+            <controls:TableToolbar Grid.Row="1" Margin="0,24,0,12" Table="{Binding Table}" SearchPlaceholder="Buscar por razão social ou CNPJ">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <ComboBox Width="200"
+                              ItemsSource="{Binding RegimeFilters}"
+                              SelectedItem="{Binding SelectedRegimeFilter}" />
+                    <CheckBox Content="Mostrar inativas" IsChecked="{Binding ShowInactive}" />
+                </StackPanel>
+            </controls:TableToolbar>
 
+            <controls:TablePager Grid.Row="2" Margin="0,0,0,8" Table="{Binding Table}" />
 
-            <DataGrid Grid.Row="2"
+            <DataGrid Grid.Row="3"
                       ItemsSource="{Binding Rows}"
+                      controls:TableSort.Table="{Binding Table}"
                       IsVisible="{Binding HasRows}"
                       AutoGenerateColumns="False"
                       IsReadOnly="True"
@@ -72,7 +73,7 @@
                 </DataGrid.Columns>
             </DataGrid>
 
-            <controls:Notice Grid.Row="2"
+            <controls:Notice Grid.Row="3"
                              Kind="Info"
                              Title="Nenhuma empresa cadastrada"
                              Message="Cadastre a primeira empresa para começar o fechamento do mês."
@@ -80,7 +81,7 @@
                              VerticalAlignment="Top"
                              Margin="0,24,0,0" />
 
-            <controls:Notice Grid.Row="2"
+            <controls:Notice Grid.Row="3"
                              Kind="Info"
                              Title="Nenhuma empresa encontrada"
                              Message="Ajuste a busca ou os filtros para ver outras empresas."
@@ -119,6 +120,7 @@
                                                      Margin="8,0,0,0"
                                                      Symbol="Find"
                                                      Content="{Binding LookupText}"
+                                                     IsVisible="{Binding IsLookupEnabled}"
                                                      Command="{Binding LookupCommand}"
                                                      ToolTip.Tip="Preenche os campos vazios com os dados da Receita Federal" />
                             </Grid>

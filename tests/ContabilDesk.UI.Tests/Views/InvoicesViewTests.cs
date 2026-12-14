@@ -75,7 +75,7 @@ public sealed class InvoicesViewTests : IDisposable
 
         var grid = window.GetVisualDescendants().OfType<InvoicesView>().Single().GetVisualDescendants().OfType<DataGrid>().Single();
         grid.IsEffectivelyVisible.Should().BeTrue();
-        grid.Columns.Select(column => column.Header).Should().Equal("Operação", "Tipo", "Número / série", "Emissão", "Emitente", "Destinatário", "Valor", "Impostos", "Itens");
+        grid.Columns.Select(column => column.Header).Should().Equal("Operação", "Tipo", "Nº / série", "Emissão", "Emitente", "Destinatário", "Valor", "Impostos", "Itens");
         PageNotices(window).Should().BeEmpty();
     }
 
