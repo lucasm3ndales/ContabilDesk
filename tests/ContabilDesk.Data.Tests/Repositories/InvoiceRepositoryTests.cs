@@ -90,7 +90,7 @@ public class InvoiceRepositoryTests : IAsyncLifetime
             IssuedAt = issuedAt ?? new DateTime(2026, 11, 10, 10, 30, 0),
             IssuerCnpj = _company.Cnpj,
             IssuerName = "Padaria",
-            RecipientCnpj = "45997418000153",
+            RecipientCnpj = "90000101000155",
             RecipientName = "Cliente",
             TotalAmount = 1234.56m,
             Icms = 100.10m,

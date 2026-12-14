@@ -73,3 +73,5 @@ dotnet test tests/ContabilDesk.UI.Tests --filter "FullyQualifiedName~NomeDaClass
 ```
 
 Contagem de referência (2026-12-13, após o botão Limpar filtros): Core 341, Data 100, Sefaz 21, UI 442. Se sumir teste sem motivo, investigue.
+
+CNPJs em código, teste e script são sempre fictícios (o padrão `11.222.333/0001-81` ou a raiz `90.000.1xx`), nunca de empresa real, mesmo sendo dado público. Nomes de empresa de exemplo levam "(TESTE)" quando aparecem na tela.

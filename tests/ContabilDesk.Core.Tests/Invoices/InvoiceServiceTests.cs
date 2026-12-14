@@ -70,7 +70,7 @@ public sealed class InvoiceServiceTests : IDisposable
     [Fact]
     public async Task InvoiceOfAnotherCompany_FailsTheDocumentAndSavesNothing()
     {
-        var result = await ImportAsync(InvoiceSamples.Nfe(issuerCnpj: InvoiceSamples.OtherCnpj, recipientCnpj: "00000000000191"));
+        var result = await ImportAsync(InvoiceSamples.Nfe(issuerCnpj: InvoiceSamples.OtherCnpj, recipientCnpj: "90000103000144"));
 
         _invoices.Stored.Should().BeEmpty();
         var document = _documents.Stored.Single();

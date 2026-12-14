@@ -12,8 +12,8 @@ public class HttpCnpjLookupTests
 
     private const string LucroRealJson = """
         {
-          "cnpj": "00000000000191",
-          "razao_social": "BANCO DO BRASIL SA",
+          "cnpj": "90000103000144",
+          "razao_social": "EMPRESA LUCRO REAL SA (TESTE)",
           "situacao_cadastral": 2,
           "descricao_situacao_cadastral": "ATIVA",
           "opcao_pelo_simples": false,
@@ -31,11 +31,11 @@ public class HttpCnpjLookupTests
     [Fact]
     public async Task Lookup_ReturnsRegistrationAndSuggestionFromJson()
     {
-        var result = await Create(StubHandler.Returning(HttpStatusCode.OK, LucroRealJson)).LookupAsync("00000000000191");
+        var result = await Create(StubHandler.Returning(HttpStatusCode.OK, LucroRealJson)).LookupAsync("90000103000144");
 
         result.Status.Should().Be(CnpjLookupStatus.Found);
         var registration = result.Registration!;
-        registration.LegalName.Should().Be("BANCO DO BRASIL SA");
+        registration.LegalName.Should().Be("EMPRESA LUCRO REAL SA (TESTE)");
         registration.IsActive.Should().BeTrue();
         registration.Situation.Should().Be("ATIVA");
         registration.Source.Should().Be("Teste");

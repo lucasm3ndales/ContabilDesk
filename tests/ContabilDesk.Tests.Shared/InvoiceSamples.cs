@@ -6,7 +6,7 @@ namespace ContabilDesk.Tests.Shared;
 public static class InvoiceSamples
 {
     public const string CompanyCnpj = "11222333000181";
-    public const string OtherCnpj = "45997418000153";
+    public const string OtherCnpj = "90000101000155";
 
     public static string AccessKey(int number, string model = "55") => $"3511{CompanyCnpj}{model}001{number:000000000}1{number:00000000}".PadRight(44, '0')[..44];
 

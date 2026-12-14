@@ -175,7 +175,7 @@ internal sealed class Seeder(
     SeedOptions options)
 {
     private static readonly CompanyProfile Bakery = new("Padaria Pão Quente Ltda (TESTE)", "112223330001", TaxRegime.SimplesNacional, SimplesAnnex.I, null, 1_800_000m, true);
-    private static readonly CompanyProfile Consulting = new("Consultoria Horizonte S/S (TESTE)", "459974180001", TaxRegime.LucroPresumido, null, 32m, null, true);
+    private static readonly CompanyProfile Consulting = new("Consultoria Horizonte S/S (TESTE)", "900001010001", TaxRegime.LucroPresumido, null, 32m, null, true);
     private static readonly CompanyProfile Factory = new("Indústria Metalúrgica Aurora S/A (TESTE)", "114447770001", TaxRegime.LucroReal, null, null, null, true);
     private static readonly CompanyProfile Inactive = new("Mercearia Encerrada Ltda (TESTE)", "987654320001", TaxRegime.SimplesNacional, SimplesAnnex.I, null, 300_000m, false);
 
@@ -371,7 +371,7 @@ internal sealed class Seeder(
     {
         var files = new List<string>();
         var entries = new List<OfxEntry>();
-        var customers = new[] { "45997418000153", SeedCnpj.Complete("556667770001"), SeedCnpj.Complete("667778880001") };
+        var customers = new[] { "90000101000155", SeedCnpj.Complete("556667770001"), SeedCnpj.Complete("667778880001") };
 
         for (var count = 0; count < 5; count++)
         {
@@ -418,7 +418,7 @@ internal sealed class Seeder(
     {
         var files = new List<string>();
         var entries = new List<OfxEntry>();
-        var takers = new[] { "45997418000153", SeedCnpj.Complete("990001110001"), SeedCnpj.Complete("001112220001") };
+        var takers = new[] { "90000101000155", SeedCnpj.Complete("990001110001"), SeedCnpj.Complete("001112220001") };
 
         for (var count = 0; count < 3; count++)
         {

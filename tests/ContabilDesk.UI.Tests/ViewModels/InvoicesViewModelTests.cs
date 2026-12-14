@@ -80,7 +80,7 @@ public sealed class InvoicesViewModelTests : IDisposable
         outgoing.NumberText.Should().Be("5 / 1");
         outgoing.IssuedText.Should().Be("10/11/2026");
         outgoing.IssuerText.Should().Be("Emitente Ltda · 11.222.333/0001-81");
-        outgoing.RecipientText.Should().Be("Destinatario Ltda · 45.997.418/0001-53");
+        outgoing.RecipientText.Should().Be("Destinatario Ltda · 90.000.101/0001-55");
         outgoing.TotalText.Should().Be("R$ 1.234,50");
         outgoing.TaxText.Should().Be("R$ 23,48");
         outgoing.ItemsText.Should().Be("2");

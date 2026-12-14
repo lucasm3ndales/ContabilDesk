@@ -33,7 +33,7 @@ public class SelectionBarViewModelTests
     {
         await _context.AddCompanyAsync();
         await _context.AddCompanyAsync("12ABC34501DE35", "Metalúrgica");
-        var inactive = await _context.AddCompanyAsync("45723174000110", "Clínica");
+        var inactive = await _context.AddCompanyAsync("90000102000108", "Clínica");
         await _context.CompanyService.SetActiveAsync(inactive.Id, false);
 
         await StartAsync();
