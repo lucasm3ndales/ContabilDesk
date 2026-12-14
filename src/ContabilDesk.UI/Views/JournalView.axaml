@@ -5,7 +5,8 @@
              x:Class="ContabilDesk.UI.Views.JournalView"
              x:DataType="vm:JournalViewModel">
 
-    <controls:PageContainer MinContentHeight="520">
+    <Grid>
+    <controls:PageContainer MinContentHeight="520" IsVisible="{Binding IsListing}">
         <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" RowSpacing="12">
             <StackPanel Spacing="4">
                 <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
@@ -45,11 +46,13 @@
                       FrozenColumnCount="1"
                       SelectionMode="Single">
                 <DataGrid.Columns>
-                    <DataGridTemplateColumn Header="Ações" Width="92" CanUserSort="False">
+                    <DataGridTemplateColumn Header="Ações" Width="132" CanUserSort="False">
                         <DataTemplate x:DataType="vm:JournalRowViewModel">
                             <StackPanel Orientation="Horizontal" Spacing="8" Margin="8,0" VerticalAlignment="Center">
                                 <controls:IconOnlyButton Symbol="Accept" Label="Confirmar lançamento" Command="{Binding ConfirmCommand}" IsVisible="{Binding IsNotReviewed}" />
                                 <controls:IconOnlyButton Symbol="Undo" Label="Desfazer a confirmação" Command="{Binding UnconfirmCommand}" IsVisible="{Binding IsReviewed}" />
+                                <controls:IconOnlyButton Symbol="Edit" Label="Editar lançamento" Command="{Binding EditCommand}" IsVisible="{Binding IsNotReviewed}" />
+                                <controls:IconOnlyButton Symbol="Undo" Label="Desfazer o ajuste" Command="{Binding RestoreCommand}" IsVisible="{Binding IsAdjusted}" />
                             </StackPanel>
                         </DataTemplate>
                     </DataGridTemplateColumn>
@@ -73,7 +76,7 @@
                             <TextBlock Text="{Binding AmountText}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="12,0" />
                         </DataTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Histórico" Width="*" MinWidth="170" SortMemberPath="Description">
+                    <DataGridTemplateColumn Header="Histórico" Width="*" MinWidth="150" SortMemberPath="Description">
                         <DataTemplate x:DataType="vm:JournalRowViewModel">
                             <TextBlock Text="{Binding Description}" ToolTip.Tip="{Binding Description}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
                         </DataTemplate>
@@ -108,4 +111,41 @@
                              VerticalAlignment="Top" />
         </Grid>
     </controls:PageContainer>
+
+    <controls:PageContainer MaxContentWidth="520" IsVisible="{Binding IsEditing}">
+        <Grid RowDefinitions="Auto,*">
+            <StackPanel Spacing="12">
+                <controls:IconButton Classes="ghost" Symbol="Back" Content="Voltar para Lançamentos" IsCancel="True" HorizontalAlignment="Left" Margin="-12,0,0,0" Command="{Binding BackCommand}" />
+
+                <StackPanel Spacing="6" x:DataType="vm:JournalFormViewModel" DataContext="{Binding Form}">
+                    <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Context}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <controls:RequiredHint />
+                </StackPanel>
+            </StackPanel>
+
+            <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
+                <StackPanel Spacing="20" Margin="0,0,16,0">
+                    <StackPanel Spacing="20" x:DataType="vm:JournalFormViewModel" DataContext="{Binding Form}">
+                        <TextBlock Text="{Binding Movement}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <controls:FormField Label="Conta de débito" IsRequired="True" Error="{Binding DebitError}">
+                            <controls:SearchSelect HorizontalAlignment="Stretch" ItemsSource="{Binding Accounts}" SelectedItem="{Binding SelectedDebit}" />
+                        </controls:FormField>
+                        <controls:FormField Label="Conta de crédito" IsRequired="True" Error="{Binding CreditError}">
+                            <controls:SearchSelect HorizontalAlignment="Stretch" ItemsSource="{Binding Accounts}" SelectedItem="{Binding SelectedCredit}" />
+                        </controls:FormField>
+                        <controls:FormField Label="Histórico" IsRequired="True" Error="{Binding DescriptionError}">
+                            <TextBox Text="{Binding Description}" MaxLength="500" TextWrapping="Wrap" />
+                        </controls:FormField>
+                        <controls:FormField Label="Observação" Error="{Binding NoteError}">
+                            <TextBox Text="{Binding Note}" MaxLength="500" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72" />
+                        </controls:FormField>
+                    </StackPanel>
+
+                    <controls:IconButton Classes="accent" Symbol="Save" Content="Salvar" IsDefault="True" HorizontalAlignment="Left" Command="{Binding SaveCommand}" />
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </controls:PageContainer>
+    </Grid>
 </UserControl>

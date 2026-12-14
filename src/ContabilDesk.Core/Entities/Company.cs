@@ -16,6 +16,8 @@ public sealed class Company
 
     public decimal? Rbt12 { get; set; }
 
+    public string BankAccountCode { get; set; } = string.Empty;
+
     public bool IsActive { get; set; } = true;
 
     public Company Clone() => (Company)MemberwiseClone();

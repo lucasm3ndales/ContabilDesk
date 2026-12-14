@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ContabilDesk.Core.Accounting;
 using ContabilDesk.Core.Companies;
 using ContabilDesk.Core.Entities;
 using ContabilDesk.Core.Notifications;
@@ -13,6 +14,8 @@ namespace ContabilDesk.UI.ViewModels;
 
 public sealed partial class CompanyFormViewModel : ObservableObject
 {
+    public static readonly AccountOption DefaultBankAccount = new(string.Empty, "Padrão das Configurações");
+
     private const TaxRegime NoRegime = (TaxRegime)(-1);
     private const string InvalidMoneyMessage = "Valor inválido. Use vírgula nos centavos, por exemplo 1.234,56.";
     private const string InvalidRateMessage = "Valor inválido. Use vírgula nas casas decimais, por exemplo 7,5.";
@@ -26,8 +29,10 @@ public sealed partial class CompanyFormViewModel : ObservableObject
     private TaxRegime? _filledRegime;
     private readonly FormState _initialState;
 
-    public CompanyFormViewModel(ICnpjLookup lookup, NotificationService notifications, bool isLookupEnabled = true)
+    public CompanyFormViewModel(ICnpjLookup lookup, NotificationService notifications, bool isLookupEnabled = true, IReadOnlyList<Account>? accounts = null)
     {
+        BankAccountOptions = BankOptions(accounts ?? [], string.Empty);
+        _selectedBankAccount = DefaultBankAccount;
         IsLookupEnabled = isLookupEnabled;
         _lookup = lookup;
         _notifications = notifications;
@@ -36,8 +41,10 @@ public sealed partial class CompanyFormViewModel : ObservableObject
         _initialState = CaptureState();
     }
 
-    private CompanyFormViewModel(Company company, ICnpjLookup lookup, NotificationService notifications, bool isLookupEnabled)
+    private CompanyFormViewModel(Company company, ICnpjLookup lookup, NotificationService notifications, bool isLookupEnabled, IReadOnlyList<Account> accounts)
     {
+        BankAccountOptions = BankOptions(accounts, company.BankAccountCode);
+        _selectedBankAccount = BankAccountOptions.First(option => option.Code == company.BankAccountCode);
         IsLookupEnabled = isLookupEnabled;
         _lookup = lookup;
         _notifications = notifications;
@@ -62,6 +69,8 @@ public sealed partial class CompanyFormViewModel : ObservableObject
     public IReadOnlyList<RegimeOption> RegimeOptions => RegimeOption.All;
 
     public IReadOnlyList<AnnexOption> AnnexOptions => AnnexOption.All;
+
+    public IReadOnlyList<AccountOption> BankAccountOptions { get; }
 
     public bool IsSimplesNacional => SelectedRegime?.Value == TaxRegime.SimplesNacional;
 
@@ -120,8 +129,11 @@ public sealed partial class CompanyFormViewModel : ObservableObject
     [ObservableProperty]
     private string? _presumedProfitRateError;
 
-    public static CompanyFormViewModel Edit(Company company, ICnpjLookup lookup, NotificationService notifications, bool isLookupEnabled = true) =>
-        new(company, lookup, notifications, isLookupEnabled);
+    [ObservableProperty]
+    private AccountOption _selectedBankAccount;
+
+    public static CompanyFormViewModel Edit(Company company, ICnpjLookup lookup, NotificationService notifications, bool isLookupEnabled = true, IReadOnlyList<Account>? accounts = null) =>
+        new(company, lookup, notifications, isLookupEnabled, accounts ?? []);
 
     public bool IsDirty => CaptureState() != _initialState;
 
@@ -167,6 +179,7 @@ public sealed partial class CompanyFormViewModel : ObservableObject
             Annex = IsSimplesNacional ? SelectedAnnex.Value : null,
             Rbt12 = rbt12,
             PresumedProfitRate = presumedProfitRate,
+            BankAccountCode = SelectedBankAccount.Code,
             IsActive = IsActive
         };
 
@@ -369,7 +382,20 @@ public sealed partial class CompanyFormViewModel : ObservableObject
         SelectedAnnex.Value,
         Rbt12Text.Trim(),
         PresumedProfitRateText.Trim(),
+        SelectedBankAccount.Code,
         IsActive);
+
+    private static IReadOnlyList<AccountOption> BankOptions(IReadOnlyList<Account> accounts, string current)
+    {
+        var options = AccountOption.List(accounts, current).Prepend(DefaultBankAccount).ToList();
+
+        if (options.All(option => option.Code != current))
+        {
+            options.Add(new AccountOption(current, current));
+        }
+
+        return options;
+    }
 
     private readonly record struct FormState(
         string Cnpj,
@@ -378,5 +404,6 @@ public sealed partial class CompanyFormViewModel : ObservableObject
         SimplesAnnex? Annex,
         string Rbt12,
         string PresumedProfitRate,
+        string BankAccount,
         bool IsActive);
 }

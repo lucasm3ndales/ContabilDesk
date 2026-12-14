@@ -160,7 +160,7 @@ UI (Views + ViewModels)  →  Core  ←  Data / Sefaz
 ```
 Company
   Id, Cnpj, LegalName, TaxRegime (SimplesNacional | LucroPresumido | LucroReal),
-  Annex, PresumedProfitRate, Rbt12, IsActive
+  Annex, PresumedProfitRate, Rbt12, BankAccountCode, IsActive
 
 Period                       (competência)
   Id, CompanyId, YearMonth (AAAA-MM), Status
@@ -182,7 +182,7 @@ InvoiceItem
 
 StatementEntry               (movimento do extrato)
   Id, DocumentId, PeriodId, Date, Description, Amount (positivo), Kind (Credit | Debit),
-  ExternalId (FITID do OFX), Category, Classification (None | CustomerReceipt | SupplierPayment | Rule),
+  ExternalId (FITID do OFX), Category, Classification (None | CustomerReceipt | SupplierPayment | Rule | Manual),
   AccountCode, InvoiceId?, Source (Ofx | Pdf), IsUncertain
 
 JournalEntry                 (lançamento contábil)
@@ -196,7 +196,7 @@ PayrollRecord                (folha, por funcionário)
 Issue                        (pendência)
   Id, PeriodId, Area (Accounting | Fiscal | Payroll | General),
   Severity (High | Medium | Low), Code, Description, DocumentId,
-  IsReviewed, Note, CreatedAt
+  IsReviewed, Note, CreatedAt, StatementEntryId?
 
 ProcessingRun                (histórico)
   Id, PeriodId, ExecutedAt, Result, DurationMilliseconds, Message
@@ -546,7 +546,8 @@ Cada etapa termina com algo testável. Vibe coding: uma etapa por vez, testar e 
 - [x] Classificação entrada/saída pelo CNPJ.
 - [x] Validações da seção 7 (CNPJ, chave, duplicidade, fora da competência, ISS retido, quebra de numeração).
 - [x] Tela "Notas fiscais" (lista da competência, filtro entrada/saída, totais, pendências).
-- [ ] Pendente: tela Pendências (as `Issue` já são gravadas e aparecem resumidas em Notas fiscais), detalhe de itens da nota, validar com XML reais do escritório (IBS/CBS e NFS-e nacional estão baseados em amostras montadas por nós).
+- [x] Tela Pendências (filtros por gravidade e área, "Revisado" e "Observação") e detalhe dos itens da nota.
+- [ ] Pendente: validar com XML reais do escritório (IBS/CBS e NFS-e nacional estão baseados em amostras montadas por nós).
 
 ### Etapa 4: Contábil (3 a 5 dias)
 - [x] Parse de OFX (`OfxReader`: SGML e XML, UTF-8 ou Latin1).
@@ -554,7 +555,8 @@ Cada etapa termina com algo testável. Vibe coding: uma etapa por vez, testar e 
 - [x] Conciliação: recebimento, pagamento, regras por palavra-chave, pendência (`ReconciliationService`).
 - [x] Partidas dobradas sugeridas (`JournalEntry`), com confirmação linha a linha na tela Lançamentos.
 - [x] Telas Extrato bancário (botão Conciliar) e Lançamentos.
-- [ ] Pendente: editar as contas de um lançamento e reclassificar um movimento à mão; conta do banco por empresa (hoje uma só, em Configurações); tela Pendências; validar o leitor de PDF com extratos reais dos bancos do escritório; cadastrar (ou importar) o plano de contas e as regras reais do contador.
+- [x] Classificar um movimento à mão, editar as contas de um lançamento e conta do banco por empresa.
+- [ ] Pendente: validar o leitor de PDF com extratos reais dos bancos do escritório; cadastrar (ou importar) o plano de contas e as regras reais do contador.
 
 ### Etapa 5: Folha (3 a 4 dias)
 - [ ] Leitura de LANCAMENTOS_FOLHA (Excel).
@@ -564,7 +566,7 @@ Cada etapa termina com algo testável. Vibe coding: uma etapa por vez, testar e 
 
 ### Etapa 6: Revisão e exportação (2 a 3 dias)
 - [ ] Geração da planilha REVISAO com ClosedXML (abas do escopo).
-- [ ] Tela de pendências com "Revisado" e "Observação".
+- [x] Tela de pendências com "Revisado" e "Observação" (feita ao fechar as etapas 3 e 4).
 - [x] Tela de lançamentos com confirmação (feita na Etapa 4).
 
 ### Etapa 7: Release e atualização (2 dias)

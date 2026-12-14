@@ -56,7 +56,7 @@ public sealed class AccountingViewTests : IDisposable
         window.GetVisualDescendants().OfType<FANavigationView>().Single()
             .SelectedItem.Should().BeOfType<FANavigationViewItem>().Which.Tag.Should().Be(PageKeys.Statement);
         Notices<StatementView>(window).Should().ContainSingle().Which.Title.Should().Be("Nenhum movimento no extrato");
-        window.GetVisualDescendants().OfType<StatementView>().Single().GetVisualDescendants().OfType<PageContainer>().Should().ContainSingle();
+        window.GetVisualDescendants().OfType<StatementView>().Single().GetVisualDescendants().OfType<PageContainer>().Where(page => page.IsEffectivelyVisible).Should().ContainSingle();
     }
 
     [AvaloniaFact]
@@ -67,8 +67,8 @@ public sealed class AccountingViewTests : IDisposable
         var view = window.GetVisualDescendants().OfType<StatementView>().Single();
         var grid = view.GetVisualDescendants().OfType<DataGrid>().Single();
         grid.IsEffectivelyVisible.Should().BeTrue();
-        grid.Columns.Select(column => column.Header).Should().Equal("Data", "Histórico", "Tipo", "Valor", "Classificação", "Conta", "Origem");
-        var button = view.GetVisualDescendants().OfType<IconButton>().Single(button => button.Name != "PART_ClearFilters");
+        grid.Columns.Select(column => column.Header).Should().Equal("Ações", "Data", "Histórico", "Tipo", "Valor", "Classificação", "Conta", "Origem");
+        var button = view.GetVisualDescendants().OfType<IconButton>().Single(button => button.Name?.StartsWith("PART_", StringComparison.Ordinal) != true);
         button.Content.Should().Be("Conciliar");
         button.GetVisualDescendants().OfType<FASymbolIcon>().Should().NotBeEmpty();
         button.IsEnabled.Should().BeTrue();
@@ -79,7 +79,7 @@ public sealed class AccountingViewTests : IDisposable
     {
         var window = await ShowAsync(PageKeys.Statement, "Extrato bancário", withStatement: false);
 
-        window.GetVisualDescendants().OfType<StatementView>().Single().GetVisualDescendants().OfType<IconButton>().Single(found => found.Name != "PART_ClearFilters").IsEnabled.Should().BeFalse();
+        window.GetVisualDescendants().OfType<StatementView>().Single().GetVisualDescendants().OfType<IconButton>().Single(found => found.Name?.StartsWith("PART_", StringComparison.Ordinal) != true).IsEnabled.Should().BeFalse();
     }
 
     [AvaloniaFact]
@@ -96,9 +96,9 @@ public sealed class AccountingViewTests : IDisposable
         grid.IsEffectivelyVisible.Should().BeTrue();
         grid.Columns.Select(column => column.Header).Should().Equal("Ações", "Data", "Débito", "Crédito", "Valor", "Histórico", "Situação");
         grid.FrozenColumnCount.Should().Be(1);
-        var button = grid.GetVisualDescendants().OfType<IconOnlyButton>().Where(candidate => candidate.IsEffectivelyVisible).Should().ContainSingle().Subject;
-        button.Label.Should().Be("Confirmar lançamento");
-        ToolTip.GetTip(button).Should().Be("Confirmar lançamento");
+        var buttons = grid.GetVisualDescendants().OfType<IconOnlyButton>().Where(candidate => candidate.IsEffectivelyVisible).ToList();
+        buttons.Select(button => button.Label).Should().Equal("Confirmar lançamento", "Editar lançamento");
+        buttons.Select(button => ToolTip.GetTip(button)).Should().Equal("Confirmar lançamento", "Editar lançamento");
     }
 
     [AvaloniaFact]

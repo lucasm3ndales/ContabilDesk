@@ -87,6 +87,38 @@ public class TableViewModelTests
     }
 
     [Fact]
+    public void ClearSort_BringsBackTheLoadedOrderOnTheFirstPage()
+    {
+        var table = Create(37);
+        var loaded = Names(table).ToList();
+        var before = table.ClearSortCommand.CanExecute(null);
+        table.Sort("Size");
+        table.GoLastCommand.Execute(null);
+        var sorted = (table.HasSort, table.ClearSortCommand.CanExecute(null));
+
+        table.ClearSortCommand.Execute(null);
+
+        before.Should().BeFalse();
+        sorted.Should().Be((true, true));
+        Names(table).Should().Equal(loaded);
+        (table.SortKey, table.IsSortDescending, table.PageNumber, table.ClearSortCommand.CanExecute(null)).Should().Be((null, false, 1, false));
+    }
+
+    [Fact]
+    public void ClearSort_KeepsTheFilters()
+    {
+        var table = Create(37);
+        table.SearchText = "item 1";
+        table.Sort("Size");
+
+        table.ClearSortCommand.Execute(null);
+
+        table.SearchText.Should().Be("item 1");
+        table.TotalCount.Should().Be(13);
+        Names(table).First().Should().Be("item 1");
+    }
+
+    [Fact]
     public void Sort_IgnoresAnUnknownColumn()
     {
         var table = Create(3);

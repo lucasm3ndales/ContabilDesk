@@ -284,4 +284,29 @@ public class LedgerServiceTests
 
         (await action.Should().ThrowAsync<AccountingTablesException>()).Which.Message.Should().Be(LedgerService.EmptyImportMessage);
     }
+
+    [Fact]
+    public async Task Account_UsedAsTheBankOfACompanyCannotBeInactivated()
+    {
+        var account = await AccountAsync(Rent);
+        await _service.SetRuleActiveAsync((await RuleAsync("ALUGUEL")).Id, false);
+        await _service.SetRuleActiveAsync((await RuleAsync("TARIFA ESPECIAL")).Id, false);
+        _repository.CompanyCodes.Add(Rent);
+
+        var result = await _service.SetAccountActiveAsync(account.Id, false);
+
+        result.Errors.Should().ContainSingle().Which.Message.Should().Contain("conta do banco de 1 empresa");
+        (await _service.IsAccountUsedAsync(Rent)).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Accounts_AreListedByTheValueOfEachPartOfTheCode()
+    {
+        await _service.SaveAccountAsync(new LedgerAccount { Code = "9.10", Name = "Dez" });
+        await _service.SaveAccountAsync(new LedgerAccount { Code = "9.9", Name = "Nove" });
+
+        var listed = await _service.ListAccountsAsync(new LedgerFilter());
+
+        listed.Select(account => account.Code).Where(code => code.StartsWith('9')).Should().Equal("9.9", "9.10");
+    }
 }

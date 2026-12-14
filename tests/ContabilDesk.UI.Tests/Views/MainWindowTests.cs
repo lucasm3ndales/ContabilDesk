@@ -60,7 +60,7 @@ public class MainWindowTests
         fields.Where(field => field.IsRequired).Select(field => field.Label)
             .Should().Equal("CNPJ", "Razão social", "Regime tributário");
         fields.Where(field => !field.IsRequired).Select(field => field.Label)
-            .Should().Equal("Anexo do Simples Nacional", "RBT12 (receita bruta dos últimos 12 meses)");
+            .Should().Equal("Anexo do Simples Nacional", "RBT12 (receita bruta dos últimos 12 meses)", "Conta do banco nos lançamentos");
         window.GetVisualDescendants().OfType<RequiredHint>().Single().IsEffectivelyVisible.Should().BeTrue();
     }
 

@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ContabilDesk.Core.Accounting;
 using ContabilDesk.Core.Companies;
 using ContabilDesk.Core.Entities;
 using ContabilDesk.Core.Notifications;
@@ -12,8 +13,9 @@ using ContabilDesk.UI.Services;
 
 namespace ContabilDesk.UI.ViewModels;
 
-public sealed partial class CompaniesViewModel(CompanyService service, ICnpjLookup lookup, ISettingStore settings, IDialogService dialogs, NotificationService notifications) : PageViewModel
+public sealed partial class CompaniesViewModel(CompanyService service, ICnpjLookup lookup, ISettingStore settings, IDialogService dialogs, NotificationService notifications, LedgerService ledger) : PageViewModel
 {
+    private IReadOnlyList<Account> _accounts = [];
     public override string Title => "Empresas";
 
     public TableViewModel<CompanyRowViewModel> Table => _table ??= CreateTable();
@@ -102,6 +104,7 @@ public sealed partial class CompaniesViewModel(CompanyService service, ICnpjLook
             _isLookupEnabled = false;
         }
 
+        _accounts = await LoadAccountsAsync();
         await RefreshAsync();
     }
 
@@ -141,7 +144,7 @@ public sealed partial class CompaniesViewModel(CompanyService service, ICnpjLook
     }
 
     [RelayCommand]
-    private void NewCompany() => Form = new CompanyFormViewModel(lookup, notifications, _isLookupEnabled);
+    private void NewCompany() => Form = new CompanyFormViewModel(lookup, notifications, _isLookupEnabled, _accounts);
 
     [RelayCommand]
     private async Task Back()
@@ -192,7 +195,23 @@ public sealed partial class CompaniesViewModel(CompanyService service, ICnpjLook
 
     private static string Describe(string legalName, string cnpj) => $"{legalName.Trim()} · {Cnpj.Format(cnpj)}";
 
-    private void Edit(CompanyRowViewModel row) => Form = CompanyFormViewModel.Edit(row.Company, lookup, notifications, _isLookupEnabled);
+    private void Edit(CompanyRowViewModel row) => Form = CompanyFormViewModel.Edit(row.Company, lookup, notifications, _isLookupEnabled, _accounts);
+
+    private async Task<IReadOnlyList<Account>> LoadAccountsAsync()
+    {
+        try
+        {
+            await ledger.SeedAsync();
+            return (await ledger.ListAccountsAsync(new LedgerFilter()))
+                .Select(account => new Account(account.Code, account.Name))
+                .ToList();
+        }
+        catch (Exception exception)
+        {
+            Trace.TraceError(exception.ToString());
+            return [];
+        }
+    }
 
     private async Task ToggleActiveAsync(CompanyRowViewModel row)
     {

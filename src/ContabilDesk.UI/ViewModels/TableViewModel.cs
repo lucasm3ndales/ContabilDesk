@@ -43,6 +43,8 @@ public abstract partial class TableViewModel : ObservableObject
 
     public bool IsSortDescending { get; private set; }
 
+    public bool HasSort => SortKey is not null;
+
     public abstract int TotalCount { get; }
 
     public int PageCount => Math.Max(1, (TotalCount + PageSize - 1) / PageSize);
@@ -122,6 +124,7 @@ public abstract partial class TableViewModel : ObservableObject
         SortKey = key;
         PageNumber = 1;
         Rebuild();
+        NotifySort();
     }
 
     protected abstract void Rebuild();
@@ -162,6 +165,22 @@ public abstract partial class TableViewModel : ObservableObject
         StartDate = null;
         EndDate = null;
         AcceptDate();
+    }
+
+    [RelayCommand(CanExecute = nameof(HasSort))]
+    private void ClearSort()
+    {
+        SortKey = null;
+        IsSortDescending = false;
+        PageNumber = 1;
+        Rebuild();
+        NotifySort();
+    }
+
+    private void NotifySort()
+    {
+        OnPropertyChanged(nameof(HasSort));
+        ClearSortCommand.NotifyCanExecuteChanged();
     }
 
     [RelayCommand(CanExecute = nameof(CanGoBack))]

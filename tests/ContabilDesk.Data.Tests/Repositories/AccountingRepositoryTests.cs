@@ -199,4 +199,43 @@ public class AccountingRepositoryTests : IAsyncLifetime
 
         (await _issues.ListAsync(_period.Id)).Select(issue => issue.Description).Should().BeEquivalentTo("revisada", "outro");
     }
+
+    [Fact]
+    public async Task Issues_KeepNotedOnesAndStoreChanges()
+    {
+        var statement = Entry("COMPRA", new DateTime(2026, 11, 5));
+        await _statements.AddRangeAsync([statement]);
+        Issue Make(string description) => new() { PeriodId = _period.Id, Area = IssueArea.Accounting, Severity = IssueSeverity.Medium, Code = "Unclassified", Description = description, DocumentId = _document.Id, StatementEntryId = statement.Id, CreatedAt = new DateTime(2026, 12, 1) };
+        var noted = Make("com observação");
+        var open = Make("aberta");
+        await _issues.AddAsync(noted);
+        await _issues.AddAsync(open);
+        noted.Note = "falar com o cliente";
+        await _issues.UpdateAsync(noted);
+
+        await _issues.RemoveOpenAsync(_period.Id, "Unclassified");
+        await _issues.RemoveOpenByDocumentAsync(_document.Id);
+
+        (await _issues.FindAsync(noted.Id))!.Note.Should().Be("falar com o cliente");
+        (await _issues.FindAsync(noted.Id))!.StatementEntryId.Should().Be(statement.Id);
+        (await _issues.FindAsync(open.Id)).Should().BeNull();
+        await _issues.RemoveRangeAsync([noted.Id]);
+        (await _issues.ListAsync(_period.Id)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Company_StoresItsBankAccountAndCountsAsUse()
+    {
+        var companies = new CompanyRepository(_database.ContextFactory);
+        var ledger = new LedgerRepository(_database.ContextFactory);
+        var company = (await companies.ListAsync()).Single();
+        company.BankAccountCode = "1.1.1.03";
+
+        await companies.UpdateAsync(company);
+
+        (await companies.FindAsync(company.Id))!.BankAccountCode.Should().Be("1.1.1.03");
+        (await ledger.HasEntriesAsync("1.1.1.03")).Should().BeTrue();
+        (await ledger.CountCompaniesAsync("1.1.1.03")).Should().Be(1);
+        (await ledger.CountCompaniesAsync("1.1.1.02")).Should().Be(0);
+    }
 }

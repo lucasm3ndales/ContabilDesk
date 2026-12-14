@@ -1,5 +1,6 @@
 using System.Globalization;
 using AwesomeAssertions;
+using ContabilDesk.Core.Accounting;
 using ContabilDesk.Core.Companies;
 using ContabilDesk.Core.Entities;
 using ContabilDesk.Core.Notifications;
@@ -26,7 +27,7 @@ public class CompaniesViewModelTests
         CultureInfo.DefaultThreadCurrentCulture = culture;
         CultureInfo.CurrentCulture = culture;
 
-        _viewModel = new CompaniesViewModel(new CompanyService(_repository), _lookup, new FakeSettingStore(), _dialogs, new NotificationService(_notificationRepository, new FixedTimeProvider(TestContext.Now)));
+        _viewModel = new CompaniesViewModel(new CompanyService(_repository), _lookup, new FakeSettingStore(), _dialogs, new NotificationService(_notificationRepository, new FixedTimeProvider(TestContext.Now)), new LedgerService(new FakeLedgerRepository(), new FakeAccountingFiles()));
     }
 
     private async Task FillAndSaveAsync(string cnpj, string name, TaxRegime regime, string rbt12 = "", string rate = "")

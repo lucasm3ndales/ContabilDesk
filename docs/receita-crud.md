@@ -30,7 +30,8 @@ ViewModels em `ViewModels/`:
 
 - `ThingRowViewModel(Thing, Action<Row> edit, Func<Row, Task> toggleActive)`: propriedades de exibição (CNPJ formatado etc.) e comandos `Edit` e `ToggleActive`.
 - `ThingFormViewModel`: campos como **texto** (`string`) com um erro por campo (`xxxError`), `Title` ("Nova …" / "Editar …"), `TryBuildThing(out Thing)` com parse estrito, `ApplyErrors(IEnumerable<ValidationError>)`, `ClearErrors`, e `IsDirty` (compara `CaptureState()` com o estado inicial). Editar o campo limpa o erro dele.
-- `ThingsViewModel : PageViewModel` (modelo: `CompaniesViewModel`). Construtor recebe o serviço, `IDialogService` e `NotificationService`. Inclui:
+- Campo que escolhe outro registro (empresa, conta) usa `SearchSelect`, não `ComboBox`.
+- `ThingsViewModel : FormPageViewModel<ThingFormViewModel>` (modelo: `IssuesViewModel`; a base já traz `Form`, `Voltar`, `Salvar` e a pergunta de descarte). Construtor recebe o serviço, `IDialogService` e `NotificationService`. Inclui:
   - `Rows`, filtros (`SearchText`, `ShowInactive`, ...), `Form`, `IsListing`/`IsEditing`, `HasRows`, `ShowNoXNotice`/`ShowNoResultsNotice` (só após `_isLoaded`).
   - `RefreshAsync` com `_refreshVersion` (descarta resposta antiga) e `try/catch` → `FailAsync`.
   - Comandos: `NewThing`, `Back` (usa `ConfirmLeaveAsync`), `Save`, e o `toggleActive` das linhas.

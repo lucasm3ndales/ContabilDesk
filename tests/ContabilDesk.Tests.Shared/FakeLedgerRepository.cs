@@ -23,7 +23,15 @@ public sealed class FakeLedgerRepository : ILedgerRepository
     public Task<bool> HasEntriesAsync(string accountCode)
     {
         ThrowIfFailing();
-        return Task.FromResult(EntryCodes.Contains(accountCode));
+        return Task.FromResult(EntryCodes.Contains(accountCode) || CompanyCodes.Contains(accountCode));
+    }
+
+    public List<string> CompanyCodes { get; } = [];
+
+    public Task<int> CountCompaniesAsync(string accountCode)
+    {
+        ThrowIfFailing();
+        return Task.FromResult(CompanyCodes.Count(code => code == accountCode));
     }
 
     public Task<IReadOnlyList<LedgerAccount>> ListAccountsAsync()

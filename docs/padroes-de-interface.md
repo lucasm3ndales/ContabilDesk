@@ -35,6 +35,9 @@ Textos: português claro, frase curta, dizer o que fazer. Título de erro padrã
 | `TablePager` | Paginação **acima** da tabela; o conteúdo (resumo, totais) fica à esquerda |
 | `TableSort` | `controls:TableSort.Table` na `DataGrid`: o clique no cabeçalho ordena todos os registros, não só a página, e marca a coluna |
 | `DatePickerBox` | Campo de data com máscara `dd/mm/aaaa` e calendário. Usado pelo período da `TableToolbar` |
+| `SearchSelect` | Lista de escolha com busca (`ItemsSource`, `SelectedItem`, `PlaceholderText`). Mostra `ToString()` do item; para achar também por outro valor (CNPJ sem máscara), o item implementa `ISearchableOption`. Setas, Enter e Esc funcionam sem salvar nem sair do formulário |
+| `CopyButton` | Copia `Text` para a área de transferência (`Label` diz o quê). O próprio ícone confirma por 2 s; não gera notificação nem histórico. Use em todo valor que o usuário leva para outro sistema (chave de acesso, por exemplo) |
+| `FormPageViewModel<TForm>` (`ViewModels`) | Base de página com lista e formulário: `Form`, `IsListing`, `IsEditing`, `BackCommand`, `SaveCommand`, pergunta de descarte e erro inesperado. O formulário implementa `IEditForm` (`IsDirty`) |
 | `TextMask` | `controls:TextMask.Pattern="AA.AAA.AAA/AAAA-00"` (`0` dígito, `A` letra ou número em maiúscula, demais literais) |
 | `NumberMask` | `controls:NumberMask.Kind="Money"` ou `"Percent"`: barra caracteres inválidos e formata ao sair do campo |
 | `IDialogService` | Modais de confirmação e de erro (fila: nunca dois ao mesmo tempo) |
@@ -57,19 +60,35 @@ Textos: português claro, frase curta, dizer o que fazer. Título de erro padrã
 - A barra sempre tem o botão "Limpar filtros", desligado quando não há o que limpar. Ele zera a busca, o período e os filtros da tela. Todo filtro extra novo precisa ser registrado com `Table.Add(new ExtraFilter(...))` e chamar `Table.NotifyFilters()` ao mudar.
 - Todas as colunas precisam caber na janela padrão (1280 x 760); há teste para isso.
 - Ordenação: toda coluna de dados é ordenável (chave = `SortMemberPath`, registrada no `TableViewModel` com o **valor real**: data, número, não o texto formatado). Sem ordenação: "Ações" e textos livres como "Validação" (`CanUserSort="False"`).
+- Toda lista tem uma **ordem padrão** (tabela abaixo) e o botão "Limpar ordenação", ao lado de "Limpar filtros", volta a ela. Os dois são independentes. A ordem escolhida vale até ser limpa ou o app fechar. Texto se ordena com `TextSearch.CreateOrder()` (números pelo valor), também na ordem padrão.
+- Marcar ou desmarcar algo numa linha **não muda a posição dela**: atualize a linha no lugar (`PropertyChanged`), sem recarregar a tabela, e não ordene pelo campo marcado por padrão.
 - Mudar busca, filtro, ordenação, tamanho da página, empresa ou competência volta à página 1; atualizar depois de uma ação mantém a página.
 - Seleção em lote vale para todas as páginas e é limpa quando a busca muda.
 - `DataGrid` com a coluna **Ações primeiro e congelada** (`FrozenColumnCount="1"`), só com `IconOnlyButton`.
 - Busca por texto: `trim`, sem diferenciar maiúsculas, acentos nem máscara (CNPJ com ou sem pontos), vários termos = todos precisam casar.
 - Filtro "Mostrar inativas" mostra **somente** as inativas.
 - Estado vazio: `Notice` "Nenhuma <coisa> cadastrada" (sem botão repetido) e "Nenhuma <coisa> encontrada" quando há filtro.
+- Toda **frase explicativa ou de atenção** na tela usa `Notice` com título e mensagem (`Info` para orientar; `Warning` para limitação ou algo a resolver), nunca um `TextBlock` cinza. Texto solto fica só para dado, contagem, subtítulo e rótulo.
 - Cores do `DataGrid` vêm de `App.axaml` (o tema não define; sem isso o cabeçalho fica transparente).
+
+| Lista | Ordem padrão |
+|---|---|
+| Empresas | Razão social, A–Z |
+| Competência (arquivos) | Enviados por último primeiro |
+| Notas fiscais | Emissão mais recente primeiro |
+| Itens da nota | Número do item |
+| Extrato bancário | Data, da mais antiga para a mais nova |
+| Lançamentos | Data, da mais antiga para a mais nova |
+| Pendências | Gravidade (alta, média, baixa) e, nela, as mais novas |
+| Configurações: plano de contas | Código |
+| Configurações: regras | Palavra-chave, A–Z |
 
 **Abas** (`TabControl`): só quando uma página reúne áreas independentes (hoje: Configurações). Estilo do `TabItem` definido uma vez em `App.axaml`. Opção simples (caixa de marcar, pasta) grava na hora, sem botão nem notificação; conjunto de campos que precisa ser gravado junto tem botão "Salvar" e pede confirmação ao sair com alteração.
 
 **Formulários**
 - Fluxo em **tela própria** (não em diálogo): cabeçalho fixo com `Voltar para <lista>` (`IconButton` ghost, `IsCancel="True"`), título, `RequiredHint`; campos; **somente** "Salvar" no rodapé (`IsDefault="True"`). Não existe botão "Cancelar".
 - Voltar ou navegar com alteração não salva → modal "Descartar as alterações?" (comparar com o estado inicial; espaços nas pontas não contam). Sem alteração, sai direto.
+- Escolha de **registro que pode crescer** (empresa, conta e o que vier) usa `SearchSelect`. `ComboBox` fica só para opções fixas e curtas (regime, gravidade, área, mês, itens por página).
 - Obrigatório: asterisco vermelho; opcional: sem asterisco. Campos que não se aplicam a uma escolha ficam ocultos e são limpos ao salvar.
 - Valores com formato esperado **têm máscara** e são **gravados sem máscara**: CNPJ `AA.AAA.AAA/AAAA-00`, dinheiro (`Money`), percentual (`Percent`); previstos: CPF `000.000.000-00`, CEP `00000-000`, telefone `(00) 00000-0000`, data `00/00/0000`, competência `0000-00`.
 - Números: o usuário digita no padrão pt-BR (`1.234,56`); ponto ambíguo (`1234.56`) não é descartado em silêncio: gera o erro explicativo ao salvar (`DecimalInput` estrito).

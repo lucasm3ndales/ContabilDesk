@@ -110,6 +110,7 @@
         <DataTemplate DataType="vm:SettingsViewModel"><views:SettingsView /></DataTemplate>
         <DataTemplate DataType="vm:StatementViewModel"><views:StatementView /></DataTemplate>
         <DataTemplate DataType="vm:JournalViewModel"><views:JournalView /></DataTemplate>
+        <DataTemplate DataType="vm:IssuesViewModel"><views:IssuesView /></DataTemplate>
         <DataTemplate DataType="vm:InvoicesViewModel"><views:InvoicesView /></DataTemplate>
         <DataTemplate DataType="vm:DocumentsViewModel"><views:DocumentsView /></DataTemplate>
         <DataTemplate DataType="vm:PlaceholderPageViewModel"><views:PlaceholderPageView /></DataTemplate>

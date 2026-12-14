@@ -7,6 +7,7 @@ using ContabilDesk.Core.Accounting;
 using ContabilDesk.Core.Companies;
 using ContabilDesk.Core.Documents;
 using ContabilDesk.Core.Invoices;
+using ContabilDesk.Core.Issues;
 using ContabilDesk.Core.Periods;
 using ContabilDesk.Core.Notifications;
 using ContabilDesk.Core.Selection;
@@ -45,6 +46,7 @@ public static class Composition
         services.AddSingleton<PeriodService>();
         services.AddSingleton<InvoiceService>();
         services.AddSingleton<StatementService>();
+        services.AddSingleton<IssueService>();
         services.AddSingleton<ReconciliationService>();
         services.AddSingleton<IDocumentProcessor>(provider => provider.GetRequiredService<InvoiceService>());
         services.AddSingleton<IDocumentProcessor>(provider => provider.GetRequiredService<StatementService>());
@@ -57,6 +59,7 @@ public static class Composition
         services.AddSingleton<InvoicesViewModel>();
         services.AddSingleton<StatementViewModel>();
         services.AddSingleton<JournalViewModel>();
+        services.AddSingleton<IssuesViewModel>();
         services.AddSingleton<SelectionBarViewModel>();
         services.AddSingleton<NotificationCenterViewModel>();
         services.AddSingleton<MainWindowViewModel>();

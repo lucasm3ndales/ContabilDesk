@@ -5,7 +5,8 @@
              x:Class="ContabilDesk.UI.Views.InvoicesView"
              x:DataType="vm:InvoicesViewModel">
 
-    <controls:PageContainer MinContentHeight="560">
+    <Grid>
+    <controls:PageContainer MinContentHeight="560" IsVisible="{Binding IsListing}">
         <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" RowSpacing="12">
             <StackPanel Spacing="4">
                 <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
@@ -50,8 +51,16 @@
                       CanUserSortColumns="True"
                       CanUserResizeColumns="True"
                       GridLinesVisibility="Horizontal"
+                      FrozenColumnCount="1"
                       SelectionMode="Single">
                 <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="Ações" Width="92" CanUserSort="False">
+                        <DataTemplate x:DataType="vm:InvoiceRowViewModel">
+                            <StackPanel Orientation="Horizontal" Margin="8,0" VerticalAlignment="Center">
+                                <controls:IconOnlyButton Symbol="View" Label="Ver itens" Command="{Binding OpenCommand}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
                     <DataGridTemplateColumn Header="Operação" Width="112" SortMemberPath="DirectionText">
                         <DataTemplate x:DataType="vm:InvoiceRowViewModel">
                             <TextBlock Text="{Binding DirectionText}" VerticalAlignment="Center" Margin="12,0" />
@@ -72,12 +81,12 @@
                             <TextBlock Text="{Binding IssuedText}" VerticalAlignment="Center" Margin="12,0" />
                         </DataTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Emitente" Width="*" MinWidth="115" SortMemberPath="IssuerText">
+                    <DataGridTemplateColumn Header="Emitente" Width="*" MinWidth="110" SortMemberPath="IssuerText">
                         <DataTemplate x:DataType="vm:InvoiceRowViewModel">
                             <TextBlock Text="{Binding IssuerText}" ToolTip.Tip="{Binding IssuerText}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
                         </DataTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Destinatário" Width="*" MinWidth="115" SortMemberPath="RecipientText">
+                    <DataGridTemplateColumn Header="Destinatário" Width="*" MinWidth="110" SortMemberPath="RecipientText">
                         <DataTemplate x:DataType="vm:InvoiceRowViewModel">
                             <TextBlock Text="{Binding RecipientText}" ToolTip.Tip="{Binding RecipientText}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
                         </DataTemplate>
@@ -90,11 +99,6 @@
                     <DataGridTemplateColumn Header="Impostos" Width="112" SortMemberPath="TaxAmount">
                         <DataTemplate x:DataType="vm:InvoiceRowViewModel">
                             <TextBlock Text="{Binding TaxText}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="12,0" />
-                        </DataTemplate>
-                    </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Itens" Width="86" SortMemberPath="Invoice.Items.Count">
-                        <DataTemplate x:DataType="vm:InvoiceRowViewModel">
-                            <TextBlock Text="{Binding ItemsText}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="12,0" />
                         </DataTemplate>
                     </DataGridTemplateColumn>
                 </DataGrid.Columns>
@@ -115,4 +119,99 @@
                              VerticalAlignment="Top" />
         </Grid>
     </controls:PageContainer>
+
+    <controls:PageContainer MinContentHeight="660" IsVisible="{Binding IsShowingDetail}">
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" RowSpacing="12" x:DataType="vm:InvoiceDetailViewModel" DataContext="{Binding Detail}">
+            <StackPanel Spacing="8">
+                <controls:IconButton Classes="ghost" Symbol="Back" Content="Voltar para Notas fiscais" IsCancel="True" HorizontalAlignment="Left" Margin="-12,0,0,0" Command="{Binding CloseCommand}" />
+                <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding Context}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+
+            <StackPanel Grid.Row="1" Spacing="4">
+                <TextBlock Text="{Binding Issuer, StringFormat='Emitente: {0}'}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Recipient, StringFormat='Destinatário: {0}'}" TextWrapping="Wrap" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4" HorizontalAlignment="Left">
+                    <SelectableTextBlock Text="{Binding LookupText}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <controls:CopyButton Grid.Column="1" Text="{Binding LookupValue}" Label="{Binding CopyLabel}" />
+                </Grid>
+                <controls:Notice Kind="Info"
+                                 Margin="0,4"
+                                 Title="NFS-e municipal sem chave de acesso"
+                                 Message="Consulte no site da prefeitura, com o número e o CNPJ do emitente."
+                                 IsVisible="{Binding HasNoAccessKey}" />
+                <ItemsControl ItemsSource="{Binding Taxes}" Margin="0,8,0,0">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel ItemSpacing="24" LineSpacing="8" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TaxLine">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Name}" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Text="{Binding Amount}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <controls:TableToolbar Grid.Row="2" Table="{Binding Table}" SearchPlaceholder="Buscar por descrição, NCM ou CFOP" IsVisible="{Binding HasItems}" />
+
+            <controls:TablePager Grid.Row="3" Table="{Binding Table}" IsVisible="{Binding HasItems}" />
+
+            <DataGrid Grid.Row="4"
+                      ItemsSource="{Binding Rows}"
+                      controls:TableSort.Table="{Binding Table}"
+                      IsVisible="{Binding HasItems}"
+                      AutoGenerateColumns="False"
+                      IsReadOnly="True"
+                      CanUserSortColumns="True"
+                      CanUserResizeColumns="True"
+                      GridLinesVisibility="Horizontal"
+                      SelectionMode="Single">
+                <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="Nº" Width="72" SortMemberPath="Item.Order">
+                            <DataTemplate x:DataType="vm:InvoiceItemRowViewModel">
+                                <TextBlock Text="{Binding OrderText}" VerticalAlignment="Center" Margin="12,0" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Descrição" Width="*" MinWidth="220" SortMemberPath="Description">
+                            <DataTemplate x:DataType="vm:InvoiceItemRowViewModel">
+                                <TextBlock Text="{Binding Description}" ToolTip.Tip="{Binding Description}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="12,0" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="NCM" Width="112" SortMemberPath="Ncm">
+                            <DataTemplate x:DataType="vm:InvoiceItemRowViewModel">
+                                <TextBlock Text="{Binding Ncm}" VerticalAlignment="Center" Margin="12,0" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="CFOP" Width="92" SortMemberPath="Cfop">
+                            <DataTemplate x:DataType="vm:InvoiceItemRowViewModel">
+                                <TextBlock Text="{Binding Cfop}" VerticalAlignment="Center" Margin="12,0" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Quantidade" Width="128" SortMemberPath="Item.Quantity">
+                            <DataTemplate x:DataType="vm:InvoiceItemRowViewModel">
+                                <TextBlock Text="{Binding QuantityText}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="12,0" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Unitário" Width="128" SortMemberPath="Item.UnitPrice">
+                            <DataTemplate x:DataType="vm:InvoiceItemRowViewModel">
+                                <TextBlock Text="{Binding UnitPriceText}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="12,0" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Total" Width="128" SortMemberPath="Item.TotalAmount">
+                            <DataTemplate x:DataType="vm:InvoiceItemRowViewModel">
+                                <TextBlock Text="{Binding TotalText}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="12,0" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <controls:Notice Grid.Row="4" Kind="Info" Title="Nota sem itens" Message="O arquivo desta nota não traz itens detalhados (comum em NFS-e)." IsVisible="{Binding HasNoItems}" VerticalAlignment="Top" />
+        </Grid>
+    </controls:PageContainer>
+    </Grid>
 </UserControl>

@@ -6,7 +6,8 @@
              x:Class="ContabilDesk.UI.Views.StatementView"
              x:DataType="vm:StatementViewModel">
 
-    <controls:PageContainer MinContentHeight="520">
+    <Grid>
+    <controls:PageContainer MinContentHeight="520" IsVisible="{Binding IsListing}">
         <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" RowSpacing="12">
             <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Spacing="4">
@@ -52,14 +53,23 @@
                       CanUserSortColumns="True"
                       CanUserResizeColumns="True"
                       GridLinesVisibility="Horizontal"
+                      FrozenColumnCount="1"
                       SelectionMode="Single">
                 <DataGrid.Columns>
-                    <DataGridTemplateColumn Header="Data" Width="110" SortMemberPath="Entry.Date">
+                    <DataGridTemplateColumn Header="Ações" Width="92" CanUserSort="False">
+                        <DataTemplate x:DataType="vm:StatementRowViewModel">
+                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="8,0" VerticalAlignment="Center">
+                                <controls:IconOnlyButton Symbol="Edit" Label="Classificar à mão" Command="{Binding ClassifyCommand}" />
+                                <controls:IconOnlyButton Symbol="Undo" Label="Desfazer a classificação à mão" Command="{Binding UnclassifyCommand}" IsVisible="{Binding IsManual}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Data" Width="112" SortMemberPath="Entry.Date">
                         <DataTemplate x:DataType="vm:StatementRowViewModel">
                             <TextBlock Text="{Binding DateText}" VerticalAlignment="Center" Margin="12,0" />
                         </DataTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Histórico" Width="*" MinWidth="160" SortMemberPath="Description">
+                    <DataGridTemplateColumn Header="Histórico" Width="*" MinWidth="140" SortMemberPath="Description">
                         <DataTemplate x:DataType="vm:StatementRowViewModel">
                             <StackPanel Orientation="Horizontal" Spacing="8" Margin="12,0" VerticalAlignment="Center">
                                 <ui:FASymbolIcon Symbol="Important"
@@ -71,17 +81,17 @@
                             </StackPanel>
                         </DataTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Tipo" Width="90" SortMemberPath="KindText">
+                    <DataGridTemplateColumn Header="Tipo" Width="80" SortMemberPath="KindText">
                         <DataTemplate x:DataType="vm:StatementRowViewModel">
                             <TextBlock Text="{Binding KindText}" VerticalAlignment="Center" Margin="12,0" />
                         </DataTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Valor" Width="130" SortMemberPath="SignedAmount">
+                    <DataGridTemplateColumn Header="Valor" Width="120" SortMemberPath="SignedAmount">
                         <DataTemplate x:DataType="vm:StatementRowViewModel">
                             <TextBlock Text="{Binding AmountText}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="12,0" />
                         </DataTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Classificação" Width="200" SortMemberPath="CategoryText">
+                    <DataGridTemplateColumn Header="Classificação" Width="196" SortMemberPath="CategoryText">
                         <DataTemplate x:DataType="vm:StatementRowViewModel">
                             <StackPanel Orientation="Horizontal" Spacing="8" Margin="12,0" VerticalAlignment="Center">
                                 <controls:KindIcon Kind="{Binding ClassificationKind}" VerticalAlignment="Center" />
@@ -89,12 +99,12 @@
                             </StackPanel>
                         </DataTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Conta" Width="100" SortMemberPath="AccountText">
+                    <DataGridTemplateColumn Header="Conta" Width="90" SortMemberPath="AccountText">
                         <DataTemplate x:DataType="vm:StatementRowViewModel">
                             <TextBlock Text="{Binding AccountText}" VerticalAlignment="Center" Margin="12,0" />
                         </DataTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Origem" Width="130" SortMemberPath="SourceText">
+                    <DataGridTemplateColumn Header="Origem" Width="115" SortMemberPath="SourceText">
                         <DataTemplate x:DataType="vm:StatementRowViewModel">
                             <TextBlock Text="{Binding SourceText}" VerticalAlignment="Center" Margin="12,0" />
                         </DataTemplate>
@@ -124,4 +134,36 @@
                              VerticalAlignment="Top" />
         </Grid>
     </controls:PageContainer>
+
+    <controls:PageContainer MaxContentWidth="520" IsVisible="{Binding IsEditing}">
+        <Grid RowDefinitions="Auto,*">
+            <StackPanel Spacing="12">
+                <controls:IconButton Classes="ghost" Symbol="Back" Content="Voltar para Extrato bancário" IsCancel="True" HorizontalAlignment="Left" Margin="-12,0,0,0" Command="{Binding BackCommand}" />
+
+                <StackPanel Spacing="6" x:DataType="vm:ClassificationFormViewModel" DataContext="{Binding Form}">
+                    <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Context}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <controls:RequiredHint />
+                </StackPanel>
+            </StackPanel>
+
+            <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
+                <StackPanel Spacing="20" Margin="0,0,16,0">
+                    <StackPanel Spacing="20" x:DataType="vm:ClassificationFormViewModel" DataContext="{Binding Form}">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="{Binding Movement}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding CurrentText}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                        <controls:FormField Label="Conta" IsRequired="True" Error="{Binding AccountError}">
+                            <controls:SearchSelect HorizontalAlignment="Stretch" PlaceholderText="Selecione a conta" ItemsSource="{Binding Accounts}" SelectedItem="{Binding SelectedAccount}" />
+                        </controls:FormField>
+                    </StackPanel>
+
+                    <controls:IconButton Classes="accent" Symbol="Save" Content="Salvar" IsDefault="True" HorizontalAlignment="Left" Command="{Binding SaveCommand}" />
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </controls:PageContainer>
+    </Grid>
 </UserControl>

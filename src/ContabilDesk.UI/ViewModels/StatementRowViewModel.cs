@@ -1,10 +1,14 @@
 using System.Globalization;
+using CommunityToolkit.Mvvm.Input;
 using ContabilDesk.Core.Entities;
 using ContabilDesk.UI.Controls;
 
 namespace ContabilDesk.UI.ViewModels;
 
-public sealed class StatementRowViewModel(StatementEntry entry)
+public sealed partial class StatementRowViewModel(
+    StatementEntry entry,
+    Func<StatementRowViewModel, Task> classify,
+    Func<StatementRowViewModel, Task> unclassify)
 {
     public StatementEntry Entry { get; } = entry;
 
@@ -31,4 +35,12 @@ public sealed class StatementRowViewModel(StatementEntry entry)
     public bool IsUncertain => Entry.IsUncertain;
 
     public string UncertainText => "Sinal incerto: crédito ou débito deduzido pelo histórico. Confira no extrato.";
+
+    public bool IsManual => Entry.Classification == StatementClassification.Manual;
+
+    [RelayCommand]
+    private Task Classify() => classify(this);
+
+    [RelayCommand]
+    private Task Unclassify() => unclassify(this);
 }

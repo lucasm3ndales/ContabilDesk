@@ -82,12 +82,28 @@ public sealed class StatementService(
 
     public async Task<string?> CheckMoveAsync(Document document)
     {
-        var entryIds = (await statements.ListAsync(document.PeriodId)).Where(entry => entry.DocumentId == document.Id).Select(entry => entry.Id).ToHashSet();
-        var confirmed = (await journal.ListAsync(document.PeriodId)).Count(entry => entry.IsReviewed && entry.StatementEntryId is { } id && entryIds.Contains(id));
+        var own = (await statements.ListAsync(document.PeriodId)).Where(entry => entry.DocumentId == document.Id).ToList();
+        var entryIds = own.Select(entry => entry.Id).ToHashSet();
+        var linked = (await journal.ListAsync(document.PeriodId)).Where(entry => entry.StatementEntryId is { } id && entryIds.Contains(id)).ToList();
+        var confirmed = linked.Count(entry => entry.IsReviewed);
 
-        return confirmed == 0
+        if (confirmed > 0)
+        {
+            return $"Há {confirmed} lançamento(s) confirmado(s) ligado(s) a este extrato. Desfaça a confirmação na tela Lançamentos antes de mover o arquivo.";
+        }
+
+        var adjusted = linked.Count(entry => !entry.IsSuggested);
+
+        if (adjusted > 0)
+        {
+            return $"Há {adjusted} lançamento(s) ajustado(s) à mão ligado(s) a este extrato. Desfaça o ajuste na tela Lançamentos antes de mover o arquivo.";
+        }
+
+        var manual = own.Count(entry => entry.Classification == StatementClassification.Manual);
+
+        return manual == 0
             ? null
-            : $"Há {confirmed} lançamento(s) confirmado(s) ligado(s) a este extrato. Desfaça a confirmação na tela Lançamentos antes de mover o arquivo.";
+            : $"Há {manual} movimento(s) deste extrato classificado(s) à mão. Desfaça na tela Extrato bancário antes de mover o arquivo.";
     }
 
     public async Task MoveAsync(Company company, Period source, Period target, Document document)

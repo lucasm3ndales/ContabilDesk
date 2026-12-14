@@ -334,4 +334,15 @@ public class CompanyServiceTests
 
         errors.Should().ContainSingle(error => error.Field == nameof(Company.PresumedProfitRate));
     }
+
+    [Fact]
+    public async Task List_OrdersNumbersInsideTheNameByValue()
+    {
+        await _repository.AddAsync(NewCompany(name: "Filial 10"));
+        await _repository.AddAsync(NewCompany(name: "Filial 2"));
+
+        var listed = await _service.ListAsync(new CompanyFilter());
+
+        listed.Select(company => company.LegalName).Should().Equal("Filial 2", "Filial 10");
+    }
 }

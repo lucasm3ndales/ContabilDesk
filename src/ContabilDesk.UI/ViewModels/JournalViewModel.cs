@@ -1,8 +1,8 @@
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using ContabilDesk.Core.Accounting;
 using ContabilDesk.Core.Entities;
+using ContabilDesk.Core.Notifications;
 using ContabilDesk.Core.Periods;
 using ContabilDesk.Core.Selection;
 using ContabilDesk.UI.Services;
@@ -14,13 +14,15 @@ public sealed partial class JournalViewModel(
     PeriodService periods,
     ReconciliationService reconciliation,
     IAccountingTablesProvider tablesProvider,
-    IDialogService dialogs) : PageViewModel
+    IDialogService dialogs,
+    NotificationService notifications) : FormPageViewModel<JournalFormViewModel>(dialogs)
 {
     private TableViewModel<JournalRowViewModel>? _table;
     private int _toggledCount;
     private int _refreshVersion;
     private bool _isLoaded;
     private bool _isSubscribed;
+    private Period? _period;
 
     public override string Title => "Lançamentos";
 
@@ -61,6 +63,7 @@ public sealed partial class JournalViewModel(
             _isSubscribed = true;
         }
 
+        Form = null;
         return RefreshAsync();
     }
 
@@ -80,12 +83,13 @@ public sealed partial class JournalViewModel(
         Table.Follow((company?.Id, selection.Period));
         IReadOnlyList<JournalEntry> listed = [];
         IReadOnlyDictionary<string, string> names = new Dictionary<string, string>();
+        Period? period = null;
 
         if (company is not null)
         {
             try
             {
-                var period = await periods.EnsureAsync(company.Id, selection.Period);
+                period = await periods.EnsureAsync(company.Id, selection.Period);
                 listed = await reconciliation.ListJournalAsync(period.Id);
                 names = await LoadNamesAsync();
             }
@@ -93,8 +97,7 @@ public sealed partial class JournalViewModel(
             {
                 if (version == _refreshVersion)
                 {
-                    Trace.TraceError(exception.ToString());
-                    await dialogs.ShowErrorAsync("Algo deu errado", "Não foi possível carregar os lançamentos. Tente novamente; se o problema continuar, feche e abra o aplicativo.");
+                    await FailAsync(exception, "Não foi possível carregar os lançamentos.");
                 }
 
                 return;
@@ -106,14 +109,18 @@ public sealed partial class JournalViewModel(
             return;
         }
 
+        _period = period;
         _isLoaded = true;
         _hasEntries = listed.Count > 0;
         var toggled = listed.Where(entry => !OnlyPending || !entry.IsReviewed).ToList();
         _toggledCount = toggled.Count;
-        Table.Load(toggled.Select(entry => new JournalRowViewModel(entry, Describe(names, entry.DebitAccount), Describe(names, entry.CreditAccount), ConfirmAsync, UnconfirmAsync)));
+        Table.Load(toggled.Select(entry => new JournalRowViewModel(entry, Describe(names, entry.DebitAccount), Describe(names, entry.CreditAccount), ConfirmAsync, UnconfirmAsync, OpenFormAsync, RestoreAsync)));
 
         var confirmed = listed.Count(entry => entry.IsReviewed);
-        Summary = listed.Count == 0 ? string.Empty : $"{listed.Count} lançamento(s) · {confirmed} confirmado(s) · {listed.Count - confirmed} sugerido(s)";
+        var adjusted = listed.Count(entry => !entry.IsReviewed && !entry.IsSuggested);
+        Summary = listed.Count == 0
+            ? string.Empty
+            : $"{listed.Count} lançamento(s) · {confirmed} confirmado(s) · {listed.Count - confirmed - adjusted} sugerido(s)" + (adjusted > 0 ? $" · {adjusted} ajustado(s)" : string.Empty);
 
         OnPropertyChanged(nameof(HasCompany));
         OnPropertyChanged(nameof(HasNoCompany));
@@ -152,8 +159,100 @@ public sealed partial class JournalViewModel(
         }
         catch (Exception exception)
         {
-            Trace.TraceError(exception.ToString());
-            await dialogs.ShowErrorAsync("Algo deu errado", "Não foi possível alterar o lançamento. Tente novamente; se o problema continuar, feche e abra o aplicativo.");
+            await FailAsync(exception, "Não foi possível alterar o lançamento.");
+            return;
+        }
+
+        await RefreshAsync();
+    }
+
+    protected override async Task SaveAsync()
+    {
+        if (Form is not { } form)
+        {
+            return;
+        }
+
+        try
+        {
+            var result = await reconciliation.EditAsync(form.Id, form.SelectedDebit?.Code ?? string.Empty, form.SelectedCredit?.Code ?? string.Empty, form.Description, form.Note);
+
+            if (!result.IsSuccess)
+            {
+                string? Find(string field) => result.Errors.FirstOrDefault(error => error.Field == field)?.Message;
+
+                form.DebitError = Find(nameof(JournalEntry.DebitAccount));
+                form.CreditError = Find(nameof(JournalEntry.CreditAccount));
+                form.DescriptionError = Find(nameof(JournalEntry.Description));
+                form.NoteError = Find(nameof(JournalEntry.Note));
+
+                if (Find(string.Empty) is { } refusal)
+                {
+                    await notifications.PublishAsync(NotificationKind.Warning, "Lançamento não alterado", refusal);
+                }
+
+                return;
+            }
+        }
+        catch (AccountingTablesException exception)
+        {
+            await Dialogs.ShowErrorAsync("Revise as configurações", exception.Message);
+            return;
+        }
+        catch (Exception exception)
+        {
+            await FailAsync(exception, "Não foi possível salvar o lançamento.");
+            return;
+        }
+
+        Form = null;
+        await notifications.PublishAsync(NotificationKind.Success, "Lançamento atualizado", form.Description.Trim());
+        await RefreshAsync();
+    }
+
+    private async Task OpenFormAsync(JournalRowViewModel row)
+    {
+        try
+        {
+            var tables = await tablesProvider.LoadAsync();
+            Form = new JournalFormViewModel(row, AccountOption.List(tables.Accounts, row.Entry.DebitAccount, row.Entry.CreditAccount), Subtitle);
+        }
+        catch (AccountingTablesException exception)
+        {
+            await Dialogs.ShowErrorAsync("Revise as configurações", exception.Message);
+        }
+        catch (Exception exception)
+        {
+            await FailAsync(exception, "Não foi possível abrir o lançamento.");
+        }
+    }
+
+    private async Task RestoreAsync(JournalRowViewModel row)
+    {
+        if (selection.Company is not { } company || _period is not { } period
+            || !await Dialogs.ConfirmAsync("Desfazer o ajuste?", "As contas, o histórico e a observação que você alterou voltam ao que o aplicativo sugere.", "Desfazer", "Manter"))
+        {
+            return;
+        }
+
+        try
+        {
+            var result = await reconciliation.RestoreAsync(company, period, row.Id);
+
+            if (!result.IsSuccess)
+            {
+                await notifications.PublishAsync(NotificationKind.Warning, "Ajuste mantido", result.Errors[0].Message);
+                return;
+            }
+        }
+        catch (AccountingTablesException exception)
+        {
+            await Dialogs.ShowErrorAsync("Revise as configurações", exception.Message);
+            return;
+        }
+        catch (Exception exception)
+        {
+            await FailAsync(exception, "Não foi possível desfazer o ajuste.");
             return;
         }
 

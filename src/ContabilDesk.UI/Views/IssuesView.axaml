@@ -1,0 +1,142 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:ContabilDesk.UI.Controls"
+             xmlns:vm="using:ContabilDesk.UI.ViewModels"
+             x:Class="ContabilDesk.UI.Views.IssuesView"
+             x:DataType="vm:IssuesViewModel">
+
+    <Grid>
+        <controls:PageContainer MinContentHeight="520" IsVisible="{Binding IsListing}">
+            <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" RowSpacing="12">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Subtitle}"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               IsVisible="{Binding HasCompany}" />
+                </StackPanel>
+
+                <controls:Notice Grid.Row="1"
+                                 Kind="Info"
+                                 Title="Nenhuma empresa selecionada"
+                                 Message="Escolha a empresa na barra acima para ver as pendências da competência."
+                                 IsVisible="{Binding HasNoCompany}" />
+
+                <controls:TableToolbar Grid.Row="2"
+                                       Table="{Binding Table}"
+                                       SearchPlaceholder="Buscar por descrição ou observação"
+                                       IsVisible="{Binding HasCompany}">
+                    <WrapPanel Orientation="Horizontal" ItemSpacing="12" LineSpacing="8">
+                        <ComboBox Width="200" ItemsSource="{Binding SeverityFilters}" SelectedItem="{Binding SelectedSeverityFilter}" />
+                        <ComboBox Width="180" ItemsSource="{Binding AreaFilters}" SelectedItem="{Binding SelectedAreaFilter}" />
+                        <CheckBox Content="Somente em aberto" IsChecked="{Binding OnlyOpen}" />
+                    </WrapPanel>
+                </controls:TableToolbar>
+
+                <controls:TablePager Grid.Row="3" Table="{Binding Table}" IsVisible="{Binding HasCompany}">
+                    <TextBlock Text="{Binding Summary}"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </controls:TablePager>
+
+                <DataGrid Grid.Row="4"
+                          ItemsSource="{Binding Rows}"
+                          controls:TableSort.Table="{Binding Table}"
+                          IsVisible="{Binding HasRows}"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          CanUserSortColumns="True"
+                          CanUserResizeColumns="True"
+                          GridLinesVisibility="Horizontal"
+                          FrozenColumnCount="1"
+                          SelectionMode="Single">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="Ações" Width="92" CanUserSort="False">
+                            <DataTemplate x:DataType="vm:IssueRowViewModel">
+                                <StackPanel Orientation="Horizontal" Margin="8,0" VerticalAlignment="Center">
+                                    <controls:IconOnlyButton Symbol="Edit" Label="Abrir pendência" Command="{Binding OpenCommand}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Revisado" Width="112" SortMemberPath="IsReviewed">
+                            <DataTemplate x:DataType="vm:IssueRowViewModel">
+                                <CheckBox IsChecked="{Binding IsReviewed, Mode=OneWay}"
+                                          Command="{Binding ToggleCommand}"
+                                          AutomationProperties.Name="Revisado"
+                                          MinWidth="0"
+                                          Margin="12,0"
+                                          VerticalAlignment="Center" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Gravidade" Width="120" SortMemberPath="Issue.Severity">
+                            <DataTemplate x:DataType="vm:IssueRowViewModel">
+                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="12,0" VerticalAlignment="Center">
+                                    <controls:KindIcon Kind="{Binding SeverityKind}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding SeverityText}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Área" Width="100" SortMemberPath="AreaText">
+                            <DataTemplate x:DataType="vm:IssueRowViewModel">
+                                <TextBlock Text="{Binding AreaText}" VerticalAlignment="Center" Margin="12,0" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Descrição" Width="2*" MinWidth="300" SortMemberPath="Description">
+                            <DataTemplate x:DataType="vm:IssueRowViewModel">
+                                <TextBlock Text="{Binding Description}" ToolTip.Tip="{Binding Description}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Observação" Width="*" MinWidth="170" SortMemberPath="Note">
+                            <DataTemplate x:DataType="vm:IssueRowViewModel">
+                                <TextBlock Text="{Binding Note}" ToolTip.Tip="{Binding Note}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <controls:Notice Grid.Row="4"
+                                 Kind="Success"
+                                 Title="Nenhuma pendência nesta competência"
+                                 Message="As pendências aparecem aqui quando o aplicativo encontra algo para conferir nas notas e no extrato."
+                                 IsVisible="{Binding ShowEmptyNotice}"
+                                 VerticalAlignment="Top" />
+
+                <controls:Notice Grid.Row="4"
+                                 Kind="Info"
+                                 Title="Nenhuma pendência encontrada"
+                                 Message="Ajuste a busca ou os filtros para ver outras pendências."
+                                 IsVisible="{Binding ShowNoResultsNotice}"
+                                 VerticalAlignment="Top" />
+            </Grid>
+        </controls:PageContainer>
+
+        <controls:PageContainer MaxContentWidth="520" IsVisible="{Binding IsEditing}">
+        <Grid RowDefinitions="Auto,*">
+            <StackPanel Spacing="12">
+                <controls:IconButton Classes="ghost" Symbol="Back" Content="Voltar para Pendências" IsCancel="True" HorizontalAlignment="Left" Margin="-12,0,0,0" Command="{Binding BackCommand}" />
+
+                <StackPanel Spacing="6" x:DataType="vm:IssueFormViewModel" DataContext="{Binding Form}">
+                    <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Context}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+            </StackPanel>
+
+            <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
+                <StackPanel Spacing="20" Margin="0,0,16,0">
+                    <StackPanel Spacing="20" x:DataType="vm:IssueFormViewModel" DataContext="{Binding Form}">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="{Binding Classification}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <controls:FormField Label="Observação" Error="{Binding NoteError}">
+                            <TextBox Text="{Binding Note}" MaxLength="500" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="96" />
+                        </controls:FormField>
+                        <CheckBox Content="Revisado" IsChecked="{Binding IsReviewed}" />
+                    </StackPanel>
+
+                    <controls:IconButton Classes="accent" Symbol="Save" Content="Salvar" IsDefault="True" HorizontalAlignment="Left" Command="{Binding SaveCommand}" />
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </controls:PageContainer>
+    </Grid>
+</UserControl>

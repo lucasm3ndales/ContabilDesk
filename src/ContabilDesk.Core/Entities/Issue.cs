@@ -22,5 +22,9 @@ public sealed class Issue
 
     public DateTime CreatedAt { get; set; }
 
+    public int? StatementEntryId { get; set; }
+
+    public bool IsUntouched => !IsReviewed && Note.Length == 0;
+
     public Issue Clone() => (Issue)MemberwiseClone();
 }

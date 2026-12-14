@@ -10,9 +10,8 @@
         <Grid>
             <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding HasCompanies}">
                 <TextBlock Text="Empresa" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                <ComboBox Width="320"
+                <controls:SearchSelect Width="320"
                           PlaceholderText="Selecione a empresa"
-                          IsTextSearchEnabled="True"
                           ItemsSource="{Binding Companies}"
                           SelectedItem="{Binding SelectedCompany}" />
 

@@ -27,18 +27,18 @@
                             <StackPanel Spacing="24">
                                 <StackPanel Spacing="6">
                                     <CheckBox Content="Buscar dados da empresa pelo CNPJ na internet" IsChecked="{Binding IsCnpjLookupEnabled}" />
-                                    <TextBlock Text="O CNPJ digitado é enviado a um serviço público (BrasilAPI ou Minha Receita). Nenhum outro dado sai do computador."
-                                               TextWrapping="Wrap"
-                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    <controls:Notice Kind="Info"
+                                                     Title="O CNPJ digitado é enviado a um serviço público"
+                                                     Message="A consulta usa a BrasilAPI ou a Minha Receita. Nenhum outro dado sai do computador." />
                                 </StackPanel>
 
                                 <StackPanel Spacing="6">
                                     <controls:FormField Label="Pasta de dados">
                                         <TextBox Text="{Binding DataFolder}" IsReadOnly="True" />
                                     </controls:FormField>
-                                    <TextBlock Text="O banco de dados e os arquivos enviados ficam nesta pasta."
-                                               TextWrapping="Wrap"
-                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    <controls:Notice Kind="Info"
+                                                     Title="Onde ficam os seus dados"
+                                                     Message="O banco de dados e os arquivos enviados ficam nesta pasta." />
                                 </StackPanel>
 
                                 <StackPanel Spacing="6">
@@ -58,9 +58,9 @@
                                                                  Command="{Binding RestoreOutputFolderCommand}" />
                                         </Grid>
                                     </controls:FormField>
-                                    <TextBlock Text="Onde as planilhas de revisão serão gravadas. A exportação ainda não está disponível."
-                                               TextWrapping="Wrap"
-                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    <controls:Notice Kind="Warning"
+                                                     Title="A exportação ainda não está disponível"
+                                                     Message="Quando estiver, as planilhas de revisão serão gravadas nesta pasta." />
                                 </StackPanel>
                             </StackPanel>
                             </Grid>
@@ -199,16 +199,18 @@
                                 <ColumnDefinition Width="*" MaxWidth="520" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Spacing="20">
-                                <TextBlock Text="Contas usadas nos lançamentos sugeridos pela conciliação." TextWrapping="Wrap" />
+                                <controls:Notice Kind="Info"
+                                                 Title="Contas dos lançamentos sugeridos"
+                                                 Message="A conciliação usa estas contas. A conta do banco pode ser trocada no cadastro de cada empresa." />
                                 <controls:RequiredHint />
                                 <controls:FormField Label="Conta do banco" IsRequired="True" Error="{Binding BankError}">
-                                    <ComboBox HorizontalAlignment="Stretch" PlaceholderText="Selecione a conta" ItemsSource="{Binding AccountOptions}" SelectedItem="{Binding SelectedBank}" />
+                                    <controls:SearchSelect HorizontalAlignment="Stretch" PlaceholderText="Selecione a conta" ItemsSource="{Binding AccountOptions}" SelectedItem="{Binding SelectedBank}" />
                                 </controls:FormField>
                                 <controls:FormField Label="Conta de clientes" IsRequired="True" Error="{Binding CustomersError}">
-                                    <ComboBox HorizontalAlignment="Stretch" PlaceholderText="Selecione a conta" ItemsSource="{Binding AccountOptions}" SelectedItem="{Binding SelectedCustomers}" />
+                                    <controls:SearchSelect HorizontalAlignment="Stretch" PlaceholderText="Selecione a conta" ItemsSource="{Binding AccountOptions}" SelectedItem="{Binding SelectedCustomers}" />
                                 </controls:FormField>
                                 <controls:FormField Label="Conta de fornecedores" IsRequired="True" Error="{Binding SuppliersError}">
-                                    <ComboBox HorizontalAlignment="Stretch" PlaceholderText="Selecione a conta" ItemsSource="{Binding AccountOptions}" SelectedItem="{Binding SelectedSuppliers}" />
+                                    <controls:SearchSelect HorizontalAlignment="Stretch" PlaceholderText="Selecione a conta" ItemsSource="{Binding AccountOptions}" SelectedItem="{Binding SelectedSuppliers}" />
                                 </controls:FormField>
                                 <controls:IconButton Classes="accent" Symbol="Save" Content="Salvar contas" HorizontalAlignment="Left" Command="{Binding SavePostingCommand}" />
                             </StackPanel>
@@ -263,7 +265,7 @@
                                             <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding DirectionOptions}" SelectedItem="{Binding SelectedDirection}" />
                                         </controls:FormField>
                                         <controls:FormField Label="Conta" IsRequired="True" Error="{Binding AccountError}">
-                                            <ComboBox HorizontalAlignment="Stretch" PlaceholderText="Selecione a conta" ItemsSource="{Binding AccountOptions}" SelectedItem="{Binding SelectedAccount}" />
+                                            <controls:SearchSelect HorizontalAlignment="Stretch" PlaceholderText="Selecione a conta" ItemsSource="{Binding AccountOptions}" SelectedItem="{Binding SelectedAccount}" />
                                         </controls:FormField>
                                     </StackPanel>
                                 </DataTemplate>
