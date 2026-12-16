@@ -9,5 +9,8 @@ public static class PageKeys
     public const string Period = "period";
     public const string Settings = "settings";
     public const string Issues = "issues";
+    public const string Payroll = "payroll";
     public const string Closing = "closing";
+    public const string Obligations = "obligations";
+    public const string History = "history";
 }

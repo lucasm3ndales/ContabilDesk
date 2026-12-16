@@ -42,5 +42,7 @@ public sealed class FakeDocumentStorage : IDocumentStorage
 
     public bool Contains(string storedPath) => _contents.ContainsKey(storedPath);
 
+    public string Locate(string storedPath) => "/documentos/" + storedPath;
+
     public Task<Stream> OpenReadAsync(string storedPath) => Task.FromResult<Stream>(new MemoryStream(_contents[storedPath]));
 }

@@ -1,3 +1,4 @@
+using ContabilDesk.Core.History;
 using System.Security.Cryptography;
 using System.Text;
 using AwesomeAssertions;
@@ -28,7 +29,7 @@ public sealed class DocumentServiceTests : IDisposable
     {
         Directory.CreateDirectory(_folder);
         var time = new FixedTimeProvider(Now);
-        _service = new DocumentService(_repository, _storage, [new InvoiceService(_invoices, _issues, _repository, _storage, time), new StatementService(new FakeStatementRepository(), new FakeJournalRepository(), _issues, _repository, _storage, time)], time);
+        _service = new DocumentService(_repository, _storage, [new InvoiceService(_invoices, _issues, _repository, _storage, time), new StatementService(new FakeStatementRepository(), new FakeJournalRepository(), _issues, _repository, _storage, time)], new HistoryService(new FakeProcessingRunRepository(), new FakePeriodRepository(), new FakeCompanyRepository(), _repository, time), time);
     }
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);

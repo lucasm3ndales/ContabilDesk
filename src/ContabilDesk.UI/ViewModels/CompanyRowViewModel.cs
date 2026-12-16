@@ -4,7 +4,11 @@ using ContabilDesk.Core.Validation;
 
 namespace ContabilDesk.UI.ViewModels;
 
-public sealed partial class CompanyRowViewModel(Company company, Action<CompanyRowViewModel> edit, Func<CompanyRowViewModel, Task> toggleActive)
+public sealed partial class CompanyRowViewModel(
+    Company company,
+    Action<CompanyRowViewModel> edit,
+    Func<CompanyRowViewModel, Task> toggleActive,
+    Func<CompanyRowViewModel, Task> openPeriod)
 {
     public Company Company { get; } = company;
 
@@ -22,6 +26,9 @@ public sealed partial class CompanyRowViewModel(Company company, Action<CompanyR
 
     [RelayCommand]
     private void Edit() => edit(this);
+
+    [RelayCommand]
+    private Task OpenPeriod() => openPeriod(this);
 
     [RelayCommand]
     private Task ToggleActive() => toggleActive(this);

@@ -5,7 +5,9 @@ using CommunityToolkit.Mvvm.Input;
 using ContabilDesk.Core.Documents;
 using ContabilDesk.Core.Entities;
 using ContabilDesk.Core.Notifications;
+using ContabilDesk.Core.Obligations;
 using ContabilDesk.Core.Periods;
+using ContabilDesk.Core.Review;
 using ContabilDesk.Core.Selection;
 using ContabilDesk.UI.Services;
 
@@ -17,7 +19,10 @@ public sealed partial class DocumentsViewModel(
     DocumentService documents,
     IFilePickerService filePicker,
     IDialogService dialogs,
-    NotificationService notifications) : PageViewModel
+    NotificationService notifications,
+    ReviewExportService reviews,
+    IFileLauncher launcher,
+    AppFolders folders) : PageViewModel
 {
     private const int MaxListedProblems = 3;
 
@@ -69,6 +74,62 @@ public sealed partial class DocumentsViewModel(
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanAddFiles))]
     private bool _isImporting;
+
+    public bool CanExportReview => HasCompany && !IsExporting;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanExportReview))]
+    private bool _isExporting;
+
+    [RelayCommand]
+    private async Task ExportReviewAsync()
+    {
+        var company = selection.Company;
+
+        if (company is null || _period is null || IsExporting)
+        {
+            return;
+        }
+
+        IsExporting = true;
+        string path;
+
+        try
+        {
+            path = await reviews.ExportAsync(company, _period, folders.DefaultOutputFolder);
+        }
+        catch (ObligationCatalogException exception)
+        {
+            await dialogs.ShowErrorAsync("Revise a lista de obrigações", exception.Message);
+            return;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Trace.TraceError(exception.ToString());
+            await dialogs.ShowErrorAsync("Não foi possível salvar a planilha", "Confira a pasta de saídas em Configurações e tente novamente.");
+            return;
+        }
+        catch (Exception exception)
+        {
+            await FailAsync(exception, "Não foi possível gerar a planilha de revisão.");
+            return;
+        }
+        finally
+        {
+            IsExporting = false;
+        }
+
+        await notifications.PublishAsync(NotificationKind.Success, "Planilha de revisão gerada", path);
+
+        try
+        {
+            await launcher.OpenAsync(path);
+        }
+        catch (Exception exception)
+        {
+            Trace.TraceError(exception.ToString());
+        }
+    }
 
     public override Task ActivateAsync()
     {
@@ -133,6 +194,7 @@ public sealed partial class DocumentsViewModel(
         OnPropertyChanged(nameof(HasCompany));
         OnPropertyChanged(nameof(HasNoCompany));
         OnPropertyChanged(nameof(CanAddFiles));
+        OnPropertyChanged(nameof(CanExportReview));
         OnPropertyChanged(nameof(Subtitle));
         OnPropertyChanged(nameof(HasRows));
         OnPropertyChanged(nameof(ShowTableNotice));

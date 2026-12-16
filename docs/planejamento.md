@@ -32,7 +32,7 @@ O sistema **não transmite nada** para governo, não apaga arquivos e não decid
 ## 2. Decisões já tomadas
 
 | Tema | Decisão | Motivo |
-|---|---|---|
+| --- | --- | --- |
 | Linguagem | C# 14 (.NET 10, LTS) | Já usado na empresa; bom suporte a XML fiscal |
 | Interface | Avalonia UI 12 com FluentAvalonia 3 (estilo Windows 11) | Multiplataforma: desenvolve e testa no Linux, executa no Windows. XAML parecido com WPF, modo escuro e Mica |
 | Ambiente de dev | Linux (Fedora), .NET 10 SDK | WPF não roda no Linux; Avalonia roda nos dois |
@@ -95,7 +95,7 @@ ContabilDesk/
 │   │   ├── Validation/                # CNPJ, datas, duplicidade, XML
 │   │   └── Certificate/               # interface ICertificateProvider
 │   ├── ContabilDesk.Data/             # persistência: EF Core, migrations, repositórios
-│   ├── ContabilDesk.Sefaz/            # integrações externas do governo: consulta de CNPJ (já feita) e, na fase 3, SEFAZ e certificado
+│   ├── ContabilDesk.Sefaz/            # integrações externas do governo: consulta de CNPJ (já feita) e, na fase 4, SEFAZ e certificado
 │   └── ContabilDesk.UI/               # Avalonia (executável)
 │       ├── Views/                     # telas
 │       ├── ViewModels/                # estado e comandos das telas
@@ -190,8 +190,11 @@ JournalEntry                 (lançamento contábil)
   StatementEntryId?, IsSuggested, IsReviewed, Note
 
 PayrollRecord                (folha, por funcionário)
-  Id, PeriodId, EmployeeName, GrossPay, Inss, Irrf, TransportVoucher, Fgts, NetPay,
-  Overtime50Hours, Overtime100Hours, Absences, Dependents
+  Id, PeriodId, DocumentId, EmployeeName, Salary, Overtime50Hours, Overtime100Hours, Absences,
+  OtherEarnings, OtherDiscounts, TransportCost, Dependents (entradas)
+  Overtime50Pay, Overtime100Pay, AbsenceAmount, GrossPay, Inss, IrrfDeduction, UsesSimplifiedDiscount,
+  IrrfBase, IrrfBeforeReduction, IrrfReduction, Irrf, TransportVoucher, Fgts, NetPay,
+  TableValidity, IsOutsideValidity (resultado, sempre recalculável a partir da planilha)
 
 Issue                        (pendência)
   Id, PeriodId, Area (Accounting | Fiscal | Payroll | General),
@@ -199,7 +202,13 @@ Issue                        (pendência)
   IsReviewed, Note, CreatedAt, StatementEntryId?
 
 ProcessingRun                (histórico)
-  Id, PeriodId, ExecutedAt, Result, DurationMilliseconds, Message
+  Id, PeriodId, Kind (Import | Trash | Restore | Move | Reconciliation | Payroll | ReviewExport | Obligation),
+  Origin (User | Agent), ExecutedAt, IsSuccess, DurationMilliseconds, Message
+
+ObligationDelivery           (obrigação de uma competência)
+  Id, PeriodId, Code, Name, Area, Status (Pending | Delivered | NotApplicable),
+  DeliveredAt, ReceiptName, ReceiptPath, Note
+  (PeriodId + Code é único; a lista de obrigações vem de tables/obligations.json)
 
 Setting
   Key, Value
@@ -210,7 +219,7 @@ Setting
 - `Document.Sha256Hash` evita duplicidade: o mesmo arquivo não entra duas vezes na mesma competência (`Period`).
 - `JournalEntry.IsSuggested` separa o que o sistema sugeriu do que o contador confirmou.
 - `Issue.IsReviewed` e `Issue.Note` substituem as colunas amarelas da planilha atual.
-- A serem acrescentados para suportar as integrações e a entrega: `Certificate` (CompanyId, validade, referência ao armazenamento), `FetchState` (CompanyId, tipo de nota, último NSU, última consulta, resultado) e `ObligationDelivery` (PeriodId, obrigação, entregue em, recibo/guia).
+- A serem acrescentados na Fase 4, para as integrações: `Certificate` (CompanyId, validade, referência ao armazenamento) e `FetchState` (CompanyId, tipo de nota, último NSU, última consulta, resultado).
 
 ---
 
@@ -232,11 +241,11 @@ As contas do banco, de clientes e de fornecedores ficam em `Setting`.
 O menu segue o fluxo real do contador e as três áreas do escopo (Contábil, Fiscal e Folha). A tela inicial é sempre **Empresas**.
 
 | Grupo | Item | Para que serve | Fase |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Cadastros | Empresas | Cadastro, busca e filtro por regime | 1 |
-| Cadastros | Certificados | Certificado A1 por CNPJ, com validade e aviso de vencimento | 3 |
+| Cadastros | Certificados | Certificado A1 por CNPJ, com validade e aviso de vencimento | 4 |
 | Fechamento do mês | Competência | Empresa e mês, upload, tabela de arquivos, ações e geração da planilha de revisão | 1 |
-| Fechamento do mês | Busca de notas | Consulta automática de NF-e, NFS-e e NFC-e nos serviços do governo | 3 |
+| Fechamento do mês | Busca de notas | Consulta automática de NF-e, NFS-e e NFC-e nos serviços do governo | 4 |
 | Fechamento do mês | Notas fiscais | Notas lidas, entrada ou saída, impostos e validações (Fiscal) | 1 |
 | Fechamento do mês | Extrato bancário | Movimentos do OFX ou PDF e sua classificação (Contábil) | 1 |
 | Fechamento do mês | Lançamentos | Partidas dobradas sugeridas e confirmação (Contábil) | 1 |
@@ -250,11 +259,13 @@ O menu segue o fluxo real do contador e as três áreas do escopo (Contábil, Fi
 Ordem do fluxo no mês: cadastrar a empresa (e o certificado) → abrir a competência e reunir os documentos (upload e busca de notas) → conferir notas, extrato, lançamentos e folha → resolver as pendências → registrar as obrigações entregues.
 
 ### 6.1 Tela inicial
+
 - Lista de empresas, com busca e filtro por regime.
 - Botão "Nova empresa" (cadastro com CNPJ, regime e anexo).
 - Atalho para a competência atual.
 
 ### 6.2 Competência (tela principal)
+
 - Seletor de empresa e de mês (AAAA-MM).
 - Área de upload: arrastar e soltar ou botão "Adicionar arquivos".
 - **Tabela de arquivos** com colunas: nome, tipo detectado, tamanho, data, status, validação.
@@ -263,22 +274,27 @@ Ordem do fluxo no mês: cadastrar a empresa (e o certificado) → abrir a compet
 - Barra de progresso e log de cada ação.
 
 ### 6.3 Pendências
+
 - Lista filtrável por gravidade e área.
 - Campo "Revisado" (checkbox) e campo "Observação" por linha.
 
 ### 6.4 Lançamentos
+
 - Tabela de partidas dobradas sugeridas.
 - Edição e confirmação linha a linha.
 
 ### 6.5 Folha
+
 - Lista de funcionários com os valores calculados.
 - Alertas de competência fora da vigência e de horas extras acima de 30%.
 
 ### 6.6 Histórico e lixeira
-- Histórico de processamentos.
-- Lixeira: arquivos retirados do fluxo, com opção de restaurar.
+
+- Histórico: envios, lixeira, restaurações, mudanças de competência, conciliações, cálculos de folha, planilhas de revisão e obrigações, com data, empresa, resultado e origem (Usuário ou Agente).
+- Lixeira: arquivos de todas as empresas retirados do fluxo, com opção de restaurar. Nada é apagado.
 
 ### 6.0 Padrões de interface
+
 - Todo elemento clicável (botões, itens do menu, checkbox, opções) mostra o cursor de mão; elementos desabilitados mostram o cursor padrão. Definido uma vez em `App.axaml`.
 - Botões só de ícone têm dica de uso (tooltip) e nome de acessibilidade.
 - Janela com tamanho mínimo (800 x 500).
@@ -288,6 +304,7 @@ Ordem do fluxo no mês: cadastrar a empresa (e o certificado) → abrir a compet
 - **Máscara em todo campo com formato esperado** (CNPJ, CPF, CEP, telefone, data, competência, dinheiro, percentual). O banco guarda só o valor, sem máscara. Detalhes em `decisoes.md`.
 
 ### 6.0 Identidade visual
+
 - **Ícone do app**: "C" com duas barras (débito e crédito equilibrados), em duas variantes: escura (branco sobre preto) e clara (preto sobre off-white), em `src/ContabilDesk.UI/Assets/` (`icon-dark` e `icon-light`, SVG e PNG). O ícone da janela troca com o tema; `icon.ico` (executável Windows) usa a variante escura.
 - **Menu lateral**: sem logo nem nome; só o botão de recolher no topo. Estrutura e fluxo em "Menu lateral" (6.0).
 - **Nome e versão do app**: texto discreto no canto inferior direito ("Contabil Desk v0.1.0"), vindo da versão do assembly (`<Version>` no csproj; o release por tag deve atualizá-la).
@@ -295,23 +312,27 @@ Ordem do fluxo no mês: cadastrar a empresa (e o certificado) → abrir a compet
 - **Ícones**: somente o conjunto `FASymbol` do FluentAvalonia (ver `docs/padroes-de-interface.md`).
 
 ### 6.0 Tema visual
+
 - Dois temas, minimalistas: **escuro** (cor de destaque branca) e **claro** (cor de destaque preta).
 - Abre no tema do sistema; a troca é feita pelo último item do menu lateral ("Tema claro" com sol no tema escuro, "Tema escuro" com lua no claro, com dica de uso).
 - Fundo do menu e do conteúdo na mesma cor, separados por uma linha vertical fina. Escuro em preto neutro (`#0E0E0E`); claro em off-white (`#F0F1F4`).
 - Implementação: `ThemeService` na UI (via `IThemeService`, sem tipos do Avalonia para os ViewModels), que troca a variante do tema e a cor de destaque do FluentAvalonia.
 
 ### 6.7 Configurações
+
 - Pasta de dados e pasta de saídas.
 - Plano de contas, regras de classificação e contas dos lançamentos (edição, com importação de JSON). Tabelas de impostos e folha, quando vierem: leitura e importação.
-- Certificado A1 (fase 2).
+- Certificado A1 (fase 4).
 - **Consulta de CNPJ na internet**: liga/desliga (o CNPJ digitado é enviado a um serviço público; ver `decisoes.md`).
-- **Aba "Agentes de IA"** (Fase 4, seção 16.3.1): liga/desliga e permissões do agente.
+- **Aba "Agentes de IA"** (Fase 2, seção 16.3.1): liga/desliga e permissões do agente.
 
-### 6.8 Certificados (fase 3)
+### 6.8 Certificados (fase 4)
+
 - Um certificado A1 por CNPJ, com validade acompanhada e aviso antes de vencer.
 - Acesso sempre por `ICertificateProvider`; senha e arquivo nunca vão para o repositório nem para o banco em texto.
 
-### 6.9 Busca de notas (fase 3)
+### 6.9 Busca de notas (fase 4)
+
 - NF-e: Distribuição DFe nacional, com o último NSU guardado por empresa.
 - NFS-e: Portal Nacional, com upload de XML/PDF como plano B para município fora do portal.
 - NFC-e: importação de XML; chave do cupom (QR Code) como complemento.
@@ -319,16 +340,20 @@ Ordem do fluxo no mês: cadastrar a empresa (e o certificado) → abrir a compet
 - As notas baixadas entram como `Document` na competência, passando pelas mesmas validações do upload.
 
 ### 6.10 Notas fiscais
+
 - Lista de `Invoice` da competência: entrada ou saída, emitente, destinatário, valor, impostos e itens.
 - Origem de cada nota (upload ou busca no governo) e resultado das validações da seção 7.
 
 ### 6.11 Extrato bancário
+
 - Lista de `StatementEntry` do OFX ou PDF, com categoria, conta e marca de "sinal incerto".
 - Destaque para o que ficou "SEM CLASSIFICACAO", que gera pendência.
 
 ### 6.12 Obrigações
+
 - Checklist por regime e área (PGDAS-D, DCTFWeb, eSocial, FGTS Digital, EFDs, ECD/ECF, DEFIS).
-- O contador marca como entregue e guarda recibos e guias (a pasta `3_ENTREGUE` do protótipo). O sistema nunca transmite.
+- O contador marca como entregue (ou "não se aplica"), anota e anexa o recibo ou a guia (a pasta `3_ENTREGUE` do protótipo). O sistema nunca transmite.
+- A lista vem de `tables/obligations.json` e pode ser trocada pelo botão "Importar lista". A que acompanha o aplicativo é um **exemplo**, sem prazos, a confirmar com o contador.
 
 ---
 
@@ -337,7 +362,7 @@ Ordem do fluxo no mês: cadastrar a empresa (e o certificado) → abrir a compet
 Ordem do fluxo mensal:
 
 | # | Ação | Entrada | Saída | Fase |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | 1 | Identificar tipo | arquivo | tipo detectado | 1 |
 | 2 | Validar | arquivo | status + pendências | 1 |
 | 3 | Ler notas | XML | registros em Nota e ItemNota | 1 |
@@ -345,12 +370,12 @@ Ordem do fluxo mensal:
 | 5 | Ler extrato | OFX ou PDF | registros em Movimento | 1 |
 | 6 | Conciliar | movimentos + notas | lançamentos sugeridos | 1 |
 | 7 | Calcular folha | planilha de lançamentos | registros em Folha | 1 |
-| 8 | Conferir holerite | PDF | alertas | 2 |
+| 8 | Conferir holerite | PDF | alertas | 3 |
 | 9 | Gerar planilha de revisão | banco do mês | Excel | 1 |
 | 10 | Marcar revisado | interação | Issue.IsReviewed | 1 |
 | 11 | Enviar para lixeira | arquivo | status LIXEIRA | 1 |
-| 12 | Planejamento tributário | ficha + histórico | Excel | 2 |
-| 13 | Buscar notas na SEFAZ | certificado A1 | arquivos novos | 3 |
+| 12 | Planejamento tributário | ficha + histórico | Excel | 3 |
+| 13 | Buscar notas na SEFAZ | certificado A1 | arquivos novos | 4 |
 
 ### Regras de validação (ação 2)
 
@@ -377,9 +402,10 @@ Ordem do fluxo mensal:
 
 ---
 
-## 9. Fase 2 e 3: SEFAZ e certificado A1
+## 9. Fase 4: SEFAZ e certificado A1
 
 ### Certificado A1
+
 - Arquivo `.pfx` ou `.p12` com senha. Validade de 1 ano.
 - Opção recomendada (Windows): instalar no repositório de certificados do Windows (`X509Store`) e acessar por lá. O Windows protege a chave.
 - Acesso sempre por `ICertificateProvider` (definida em `ContabilDesk.Core`). Implementação `X509Store` para o Windows e implementação por arquivo `.pfx` de teste para o desenvolvimento no Linux. `ProtectedData` (DPAPI) só existe no Windows, então fica na implementação Windows.
@@ -389,12 +415,13 @@ Ordem do fluxo mensal:
 ### Integração fiscal por tipo de nota
 
 | Tipo | Caminho principal | Como entra no sistema | Certificado | Observação |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | NF-e | Distribuição DFe nacional (`NFeDistribuicaoDFe`) | Busca automática pelo CNPJ, com NSU | A1 do cliente | Traz as notas emitidas contra o CNPJ (emitente ou destinatário) |
 | NFS-e | Portal Nacional da NFS-e (API própria) | Busca automática, com plano B de upload | A1 do cliente | Nem todo município aderiu; manter upload de XML/PDF como alternativa |
 | NFC-e | Importação de XML do emissor ou do sistema de caixa | Upload do XML e/ou leitura da chave do cupom | Não exige para o upload | Consulta por chave é recurso extra; ver seção 9.1 |
 
 #### Regras gerais
+
 - Guardar o último NSU por empresa e buscar só o que é novo.
 - Respeitar os limites de consulta da SEFAZ e tratar as respostas de erro com nova tentativa.
 - Cada integração fica num módulo próprio (`ContabilDesk.Sefaz`), para trocar endpoint sem mexer no restante.
@@ -402,6 +429,7 @@ Ordem do fluxo mensal:
 - Começar pelo Rio Grande do Sul, cujo ambiente SVRS atende bem os clientes atuais do escritório.
 
 #### 9.1 NFC-e: como o sistema obtém a chave ou o XML
+
 - A NFC-e é nota de consumidor. Normalmente o CNPJ da empresa aparece só como emitente, e ela não chega pela distribuição nacional.
 - Caminho prioritário: o cliente (ou o sistema de caixa dele) exporta os XMLs e o sistema importa.
 - Caminho complementar: o cupom traz uma chave de acesso de 44 dígitos e um QR Code. O sistema pode ler o QR Code de uma foto ou PDF do cupom e extrair a chave.
@@ -410,15 +438,18 @@ Ordem do fluxo mensal:
 - Ponto de atenção: a consulta pública de NFC-e pode ter limitação por estado. Para o escopo atual (RS) a URL fica em configuração.
 
 #### 9.2 Certificado nas consultas
+
 - Quem consulta NF-e e NFS-e em nome do CNPJ usa o certificado A1 daquela empresa.
 - Um mesmo escritório com vários clientes terá um certificado por CNPJ, com a validade acompanhada no sistema.
 
 ### Webservices (referência)
+
 - **NFe Distribuição DFe**: busca as notas emitidas contra o CNPJ, usando o NSU.
 - **NFS-e Nacional**: consulta e download pelo portal nacional. Documentação e endpoints a validar no momento da implementação.
 - Respeitar limites de consulta e guardar o NSU.
 
 ### Decisão tomada (licença a confirmar)
+
 - Usar Zeus DFe.NET para NF-e e NFC-e. A licença foi informada como LGPL-2.1, gratuita para uso em software próprio. **Confirmar no repositório oficial antes de adotar.** Se o código da própria biblioteca for modificado, essas mudanças seguem a mesma licença.
 - NFS-e fica fora da Zeus, pelo Portal Nacional.
 
@@ -426,45 +457,26 @@ Ordem do fluxo mensal:
 
 ## 10. Atualização automática e instalador
 
-### Ambiente de desenvolvimento e build
-- Você desenvolve e roda o app no Linux. O Avalonia abre a janela normalmente.
-- O instalador é sempre gerado para `win-x64`. O release roda em `windows-latest` no GitHub Actions, então não é preciso ter Windows local para publicar.
-- O CI de build e testes pode rodar em `ubuntu-latest` (mais rápido e barato). O release roda em `windows-latest`.
-- Antes de cada release, instalar e testar em um Windows 11 real (computador do amigo ou VM).
+### Como gerar e entregar o instalador (hoje)
 
-### Fluxo
-1. Você sobe uma tag no GitHub (`v1.2.0`).
-2. GitHub Actions compila, roda os testes e gera o pacote com Velopack.
-3. O pacote é publicado como Release no GitHub.
-4. No computador do amigo, o app verifica a Release nova ao abrir (ou por um botão) e se atualiza sozinho.
-
-### Ferramentas
-- **Velopack**: gera instalador e pacotes de atualização a partir de Releases do GitHub. Gratuito.
-- **Assinatura de código**: sem ela, o Windows SmartScreen mostra aviso de "editor desconhecido". Pode ser adiada no início.
-
-### Workflow de release (esboço)
-
-```yaml
-name: release
-on:
-  push:
-    tags: ['v*']
-jobs:
-  build:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '10.0.x'
-      - run: dotnet test
-      - run: dotnet publish src/ContabilDesk.UI -c Release -r win-x64 --self-contained -o publish
-      - run: dotnet tool install -g vpk
-      - run: vpk pack -u ContabilDesk -v ${{ github.ref_name }} -p publish -e ContabilDesk.UI.exe
-      - run: vpk upload github --repoUrl https://github.com/SEU_USUARIO/ContabilDesk --token ${{ secrets.GITHUB_TOKEN }} --publish --releaseName ${{ github.ref_name }}
+```bash
+scripts/build-installer.sh 0.1.0
 ```
 
-> Ajustar nomes e parâmetros quando o projeto existir. Conferir a sintaxe atual do Velopack na documentação oficial antes de usar.
+Gera `Releases/ContabilDeskApp-win-Setup.exe` no próprio Linux (app e .NET inclusos). Envie **só esse arquivo** para o computador do amigo; nada de clonar o repositório nem instalar Git ou .NET lá. Atualizar é rodar o script com um número maior e enviar o novo `Setup.exe`. Desinstalar é pela lista de aplicativos do Windows.
+
+- **Identificador `ContabilDeskApp`**: o Velopack instala em `%LocalAppData%\ContabilDeskApp` e apaga essa pasta inteira ao desinstalar. Os dados ficam em `%LocalAppData%\ContabilDesk`. **Os dois nomes nunca podem ser iguais.**
+- Antes de entregar uma versão, testar em um Windows 11 real (computador do amigo ou VM).
+
+### Depois: atualização automática
+
+1. Criar um repositório **público** só com os instaladores (o código continua privado). Assim o app baixa sem token.
+2. No app, usar `UpdateManager` apontando para esse repositório.
+3. Publicar com `vpk upload github`, à mão ou pelo GitHub Actions (tag `v*` no repositório privado, com um token guardado em segredo que só escreva no repositório público).
+
+### Assinatura de código
+
+Sem assinatura, o Windows SmartScreen mostra aviso de "editor desconhecido" na instalação ("Mais informações" → "Executar assim mesmo"). Se o Controle Inteligente de Aplicativos estiver ligado, o app pode ser bloqueado sem opção de liberar só ele.
 
 ---
 
@@ -473,7 +485,7 @@ jobs:
 Valores são estimativas de referência. **Conferir antes de contratar**, porque mudam com o tempo e com o câmbio.
 
 | Item | Tipo | Custo estimado | Quem paga | Observação |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | .NET 10, Avalonia UI, FluentAvalonia | Software | Gratuito | - | Licença MIT |
 | VS Code + C# Dev Kit | Ferramenta | Gratuito | - | IDE do ambiente Linux. Rider é alternativa; conferir a licença |
 | SQLite, EF Core, Serilog | Biblioteca | Gratuito | - | Código aberto |
@@ -481,11 +493,11 @@ Valores são estimativas de referência. **Conferir antes de contratar**, porque
 | Velopack | Ferramenta | Gratuito | - | Código aberto |
 | Inno Setup (se usar) | Ferramenta | Gratuito | - | Alternativa ao Velopack |
 | GitHub (conta gratuita) | Serviço | Gratuito | - | Repositório privado incluído |
-| GitHub Actions | Serviço | Gratuito até a cota mensal de minutos | - | Cota gratuita para repositório privado; conferir o limite atual |
+| GitHub Actions | Serviço | Gratuito até a cota mensal | - | Em 2026-12-15, US$ 12 por mês no plano gratuito para repositório privado; sem cartão, bloqueia em vez de cobrar |
 | Zeus DFe.NET | Biblioteca fiscal | Gratuito (LGPL-2.1, a confirmar) | - | Confirmar a licença no repositório oficial antes de adotar |
 | Certificado A1 do cliente | Certificado digital | Aprox. R$ 150 a R$ 500 por ano, por CNPJ | Cliente ou escritório | Renovação anual; varia por autoridade certificadora |
 | Assinatura de código (Windows) | Certificado | Aprox. US$ 100 a US$ 400 por ano | Você | Opcional no início; reduz aviso do SmartScreen |
-| Azure Trusted Signing | Serviço | Assinatura mensal baixa, a verificar | Você | Alternativa à compra de certificado de código |
+| Azure Artifact Signing | Serviço | US$ 9,99 por mês | Você | Não atende pessoas nem empresas do Brasil (conferido em 2026-12-15) |
 | Domínio e site | Serviço | Não previsto | - | O sistema é só desktop |
 | Servidor | Infraestrutura | Não previsto | - | Não há servidor no escopo atual |
 | Ferramentas de IA (uso via Claude Code) | Serviço | Conforme plano escolhido | Você | Usado para desenvolvimento, não no sistema final |
@@ -514,25 +526,28 @@ Valores são estimativas de referência. **Conferir antes de contratar**, porque
 Cada etapa termina com algo testável. Vibe coding: uma etapa por vez, testar e ajustar antes de seguir.
 
 ### Etapa 0: Preparação (1 dia)
+
 - [x] Instalar o .NET 10 SDK e o template do Avalonia (`dotnet new install Avalonia.Templates`).
 - [x] Criar a solução `ContabilDesk` e os projetos (UI, Core, Data, Sefaz e testes), com referências e pacotes.
-- [ ] Criar o repositório privado no GitHub e o `.gitignore`.
+- [x] Criar o repositório privado no GitHub e o `.gitignore`.
 - [x] Abrir a janela principal com Avalonia + FluentAvalonia e rodar no Linux.
 - [x] Confirmar que `dotnet publish -r win-x64` gera o executável sem erro.
 
 ### Etapa 1: Base e cadastro (2 a 3 dias)
+
 - [x] Modelos e migrations do EF Core (`Company`, `Setting`).
 - [x] Tela de empresas: cadastrar, editar, listar, inativar e reativar.
 - [x] Validação de CNPJ (numérico e alfanumérico).
 - [x] Busca de dados pelo CNPJ (BrasilAPI com Minha Receita de reserva): preenche razão social e sugere o regime.
 - [x] Chave liga/desliga da busca de CNPJ em Configurações.
-- [x] Tela Configurações: pasta de dados (consulta), pasta de saídas, plano de contas, regras de classificação, contas dos lançamentos e importação de parâmetros. O ambiente das consultas fica para a Fase 3, junto com a SEFAZ.
+- [x] Tela Configurações: pasta de dados (consulta), pasta de saídas, plano de contas, regras de classificação, contas dos lançamentos e importação de parâmetros. O ambiente das consultas fica para a Fase 4, junto com a SEFAZ.
 - [x] Listagens com busca, período, filtros, ordenação por coluna e paginação (10, 25, 50, 100) em todas as tabelas.
 - [x] Seletor de empresa e competência no topo das telas do fechamento (lembra a última escolha).
 - [x] Persistência do tema (`Setting`).
 - [x] Criar a competência (`Period`) ao abrir um mês pela primeira vez (feito na Etapa 2: `PeriodService.EnsureAsync`).
 
 ### Etapa 2: Upload e identificação (2 a 3 dias)
+
 - [x] Tela de competência com área de upload (arrastar e soltar + seletor de arquivos).
 - [x] Tabela de arquivos com hash e detecção de tipo.
 - [x] Bloqueio de duplicidade (índice único competência + hash, inclusive contra a lixeira).
@@ -541,6 +556,7 @@ Cada etapa termina com algo testável. Vibe coding: uma etapa por vez, testar e 
 - [x] Lixeira interna (sem apagar; restaura ao status anterior).
 
 ### Etapa 3: Leitura fiscal (3 a 5 dias)
+
 - [x] Parse de NF-e e NFC-e (XML): `InvoiceReader`.
 - [x] Parse de NFS-e (XML nacional e ABRASF).
 - [x] Classificação entrada/saída pelo CNPJ.
@@ -550,6 +566,7 @@ Cada etapa termina com algo testável. Vibe coding: uma etapa por vez, testar e 
 - [ ] Pendente: validar com XML reais do escritório (IBS/CBS e NFS-e nacional estão baseados em amostras montadas por nós).
 
 ### Etapa 4: Contábil (3 a 5 dias)
+
 - [x] Parse de OFX (`OfxReader`: SGML e XML, UTF-8 ou Latin1).
 - [x] Parse de PDF com texto (PdfPig, `PdfStatementReader`, heurística; sempre "PDF, conferir").
 - [x] Conciliação: recebimento, pagamento, regras por palavra-chave, pendência (`ReconciliationService`).
@@ -559,44 +576,59 @@ Cada etapa termina com algo testável. Vibe coding: uma etapa por vez, testar e 
 - [ ] Pendente: validar o leitor de PDF com extratos reais dos bancos do escritório; cadastrar (ou importar) o plano de contas e as regras reais do contador.
 
 ### Etapa 5: Folha (3 a 4 dias)
-- [ ] Leitura de LANCAMENTOS_FOLHA (Excel).
-- [ ] Cálculo de INSS progressivo, IRRF com redução, FGTS e VT.
-- [ ] Alertas de vigência e horas extras.
-- [ ] Tabelas em `tables/payroll.json`.
+
+- [x] Leitura de LANCAMENTOS_FOLHA (Excel), com planilha modelo gerada pelo aplicativo (`PayrollReader`, `PayrollTemplate`).
+- [x] Cálculo de INSS progressivo, IRRF com redução, FGTS e VT (`PayrollCalculator`), tela Folha com a memória de cálculo e botão Recalcular.
+- [x] Alertas de vigência e horas extras (pendências da área Folha).
+- [x] Tabelas em `tables/payroll.json`, com vigência e importação em Configurações.
+- [ ] Pendente: conferir com o contador o cálculo e o formato da planilha contra uma folha real (ver `decisoes.md`, Etapa 5).
 
 ### Etapa 6: Revisão e exportação (2 a 3 dias)
-- [ ] Geração da planilha REVISAO com ClosedXML (abas do escopo).
+
+- [x] Geração da planilha REVISAO com ClosedXML (resumo, pendências, notas, extrato, lançamentos, folha e obrigações; nunca sobrescreve). As abas de holerite em PDF e de apuração prévia entram na Fase 3.
 - [x] Tela de pendências com "Revisado" e "Observação" (feita ao fechar as etapas 3 e 4).
 - [x] Tela de lançamentos com confirmação (feita na Etapa 4).
+- [x] Tela Obrigações, com recibos e guias anexados.
+- [x] Tela Histórico e lixeira, com a origem de cada ação (Usuário ou Agente).
+- [x] Conciliação também com notas das 3 competências anteriores ainda sem pagamento.
+- [x] Cópia diária do banco na pasta de dados (`backups`, guarda as 30 mais recentes).
+- [ ] Pendente: confirmar com o contador a lista de obrigações (`tables/obligations.json`) e as colunas da planilha de revisão.
 
 ### Etapa 7: Release e atualização (2 dias)
-- [ ] Workflow de CI (build e testes).
-- [ ] Workflow de release com Velopack.
+
+- [x] Workflow de CI (`.github/workflows/ci.yml`: build sem avisos e testes). Roda pela primeira vez no próximo envio ao GitHub.
+- [x] Workflow do instalador com Velopack (`.github/workflows/release.yml`: em uma tag `v*`, testa, gera o instalador e guarda como artefato; não publica release).
 - [ ] Instalar em um Windows 11 real (computador do amigo) e testar a atualização.
 
 ### Etapa 8: Ajustes com uso real
+
 - [ ] Rodar um mês real (com dados anonimizados ou com a permissão do cliente).
 - [ ] Corrigir o que aparecer.
 
-### Fase 2 (depois do MVP)
+A **Fase 1** é o MVP (etapas 0 a 8 acima). As fases seguintes foram reordenadas em 16/12/2026 (ver `decisoes.md`).
+
+### Fase 2 (próxima)
+
+- Integração com agentes de IA por MCP (seção 16).
+
+### Fase 3
+
 - Planejamento tributário (Simples, Presumido, Real).
 - Conferência de holerite em PDF.
 - Apuração prévia e reforma tributária (IBS e CBS).
 
-### Fase 3
-- Certificado A1 e consulta à SEFAZ (NFe Distribuição DFe).
-- NFS-e de uma prefeitura.
-- Assinatura de código.
+### Fase 4
 
-### Fase 4 (por último, com o sistema pronto e em uso manual)
-- Integração com agentes de IA por MCP (seção 16).
+- Certificado A1 e consulta à SEFAZ (NFe Distribuição DFe).
+- NFS-e pelo Portal Nacional.
+- Assinatura de código.
 
 ---
 
 ## 14. Riscos e pontos de atenção
 
 | Risco | Impacto | Como reduzir |
-|---|---|---|
+| --- | --- | --- |
 | Layout de PDF muda | Leitura errada | Marcar como "conferir" e gerar pendência |
 | Tabela de folha desatualizada | Cálculo errado | Aviso de vigência e revisão anual |
 | Certificado vazar no GitHub | Grave | `.gitignore`, nunca commitar `.pfx`, revisar antes de subir |
@@ -617,16 +649,15 @@ Cada etapa termina com algo testável. Vibe coding: uma etapa por vez, testar e 
 
 ## 15. Próximos passos imediatos
 
-1. Confirmar a biblioteca fiscal (Zeus DFe ou implementação própria) e se ela funciona no Linux.
-2. Criar o repositório privado e a solução em Avalonia.
-3. Executar a Etapa 0 com a ajuda do assistente, testando cada passo no seu computador Linux.
-4. Registrar as decisões em `docs/decisoes.md` conforme forem tomadas.
+1. Instalar no Windows 11 do contador e rodar um mês real (Etapas 7 e 8).
+2. Validar com arquivos reais: XML de nota, extrato em PDF e folha (itens pendentes das etapas 3 a 6).
+3. Começar a Fase 2 (seção 16).
 
 ---
 
-## 16. Integração com agentes de IA (MCP) — fase final
+## 16. Integração com agentes de IA (MCP) — Fase 2
 
-> Será feita **por último**, depois que o sistema estiver completo e funcionando manualmente. Aqui fica só o desenho, para que nada do que for construído antes atrapalhe.
+> É a **próxima fase**, logo depois da Fase 1: o agente passa a usar o que já existe, e as fases seguintes ganham ferramentas conforme forem entregues. Aqui está o desenho; nada dele foi programado ainda.
 
 ### 16.1 Ideia
 
@@ -657,7 +688,7 @@ ContabilDesk.Mcp (console, para agentes) ─┘
 ### 16.2.1 Como o agente enxerga o sistema
 
 | Tipo MCP | Para quê | Exemplos |
-|---|---|---|
+| --- | --- | --- |
 | **Tools** (ferramentas) | Ações e consultas | listar pendências, importar arquivos, classificar lançamentos |
 | **Resources** | Material de leitura | resumo do mês, plano de contas, regras de classificação |
 | **Prompts** | Roteiros prontos | "Fechar o mês" com o passo a passo do contador (vem do escopo) |
@@ -669,11 +700,11 @@ O roteiro "Fechar o mês" é onde o jeito de trabalhar do amigo (hoje descrito n
 Princípios para economizar tokens: ferramentas grossas (uma chamada faz uma etapa inteira); respostas **resumidas** (contagens e totais) com detalhe paginado; arquivos passados **por caminho**, nunca por conteúdo; identificadores curtos; mensagens de erro que dizem o que fazer.
 
 | Grupo | Ferramenta | Tipo |
-|---|---|---|
+| --- | --- | --- |
 | Consulta | `list_companies`, `get_month_status(empresa, competência)`, `list_documents`, `list_issues(filtro, página)`, `list_unclassified_statement_entries(página)`, `get_obligations` | só leitura |
 | Fechamento | `open_period`, `import_documents(caminhos)`, `run_processing(etapa)`, `export_review_sheet` | escrita reversível |
 | Julgamento | `classify_statement_entries(itens)`, `create_journal_entry(rascunho)`, `resolve_issue(id, nota)` | escrita reversível, com validação no Core |
-| Fiscal (fase 3) | `fetch_invoices(empresa, competência)` (consulta por NSU) | consulta externa; **sem acesso ao certificado** |
+| Fiscal (fase 4) | `fetch_invoices(empresa, competência)` (consulta por NSU) | consulta externa; **sem acesso ao certificado** |
 
 **Nunca existirão**: apagar dados, transmitir qualquer coisa ao governo, ler o certificado A1 ou a senha, executar comando livre ou SQL livre, ler arquivo fora das pastas configuradas.
 
@@ -682,7 +713,7 @@ Todas as ferramentas recebem **empresa e competência como parâmetro** (sem dep
 ### 16.3.1 Permissões configuráveis (aba "Agentes de IA" em Configurações)
 
 | Controle | O que faz |
-|---|---|
+| --- | --- |
 | **Chave geral** | Liga ou desliga o acesso do agente. **Desligada por padrão.** Desligada, o servidor MCP não lista nenhuma ferramenta. |
 | **Cliente suportado** | Claude (Claude Desktop e Claude Code). Mostra o passo a passo de instalação e o botão para copiar a configuração. |
 | **Permissões por grupo** | Liga ou desliga cada grupo de ferramentas: Consulta, Fechamento, Julgamento e Fiscal. Ao ligar a chave geral, só **Consulta** vem ativa; os demais o usuário liga conscientemente. |
@@ -692,6 +723,7 @@ Todas as ferramentas recebem **empresa e competência como parâmetro** (sem dep
 | **Atividade do agente** | Lista das chamadas feitas (ferramenta, quando, parâmetros, resultado), com atalho para o Histórico e lixeira. |
 
 Regras de funcionamento:
+
 - A permissão é **aplicada no servidor** (Core/MCP), não só na tela: ferramenta desligada **não aparece** na lista do agente e, se for chamada mesmo assim, devolve erro claro.
 - As permissões são lidas do banco **a cada chamada**, então desligar vale imediatamente, sem reiniciar o Claude.
 - **Só a interface do aplicativo altera as permissões.** Não existe ferramenta para o agente mudar configuração, para ele nunca conseguir se dar mais acesso.
@@ -720,17 +752,17 @@ Regras de funcionamento:
 1. Toda operação de negócio é um **serviço no Core** com entrada e saída explícitas (`record`), sem depender de tela. (A regra "ViewModel sem regra de negócio" já vale.)
 2. Serviços **não dependem do estado da interface**: `WorkSelection` pertence só à tela; os serviços recebem `empresa` e `competência` como parâmetro.
 3. Nenhum serviço abre diálogo ou usa o seletor de arquivos: o arquivo entra por **caminho**.
-4. Toda escrita grava **origem** (Usuário ou Agente) no histórico.
+4. Toda escrita grava **origem** (Usuário ou Agente) no histórico. Já vale para envio, lixeira, restauração, mudança de competência, conciliação, folha, planilha de revisão e obrigações; **falta** na classificação manual, nos lançamentos, nas pendências, no cadastro de empresas e nas configurações.
 5. Operações devolvem um **resumo** (contagens, totais) além do detalhe.
 6. Erros de validação como **dados** (`ValidationError`), não exceções. Já é assim.
 7. Ligar o WAL no `DatabaseInitializer` quando chegar a hora.
 
-### 16.7 Roteiro da Fase 4 (estimativa: 3 a 5 dias, com o sistema pronto)
+### 16.7 Roteiro da Fase 2 (estimativa: 3 a 5 dias)
 
 - [ ] Combinar com o amigo quais tarefas delegar primeiro (sugestão: consultas e pendências, depois classificação do extrato).
 - [ ] Decidir privacidade e LGPD; criar a aba "Agentes de IA" em Configurações (chave geral, permissões por grupo, empresas liberadas, pastas, atividade).
 - [ ] Projeto `ContabilDesk.Mcp` com o SDK, transporte stdio e **só ferramentas de leitura** (testar com o MCP Inspector e o Claude Code), já respeitando as permissões da aba.
-- [ ] Ferramentas de escrita reversíveis, com origem registrada no histórico.
+- [ ] Ferramentas de escrita reversíveis, com origem registrada no histórico (acrescentar o registro onde ainda falta, seção 16.6, item 4).
 - [ ] Roteiro (prompt) "Fechar o mês" a partir do `escopo.md`.
 - [ ] Empacotar (`.mcpb` ou configuração manual) e incluir no instalador.
 - [ ] Testes: contrato das ferramentas com cliente MCP em memória; teste que garante que **não existem** ferramentas de exclusão, de acesso ao certificado nem de alteração de configuração; testes de que ferramenta desligada não aparece e não executa, e de que empresa não liberada fica invisível.

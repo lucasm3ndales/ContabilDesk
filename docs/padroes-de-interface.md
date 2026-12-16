@@ -41,7 +41,8 @@ Textos: português claro, frase curta, dizer o que fazer. Título de erro padrã
 | `TextMask` | `controls:TextMask.Pattern="AA.AAA.AAA/AAAA-00"` (`0` dígito, `A` letra ou número em maiúscula, demais literais) |
 | `NumberMask` | `controls:NumberMask.Kind="Money"` ou `"Percent"`: barra caracteres inválidos e formata ao sair do campo |
 | `IDialogService` | Modais de confirmação e de erro (fila: nunca dois ao mesmo tempo) |
-| `IFilePickerService` | Seletor de documentos, de arquivos de parâmetros (JSON) e de pasta |
+| `IFilePickerService` | Seletor de documentos, de anexo, de arquivos de parâmetros (JSON) e de pasta |
+| `IFileLauncher` | Abre um arquivo no programa padrão do computador (recibo anexado, planilha de revisão) |
 | `NotificationService` (Core) + `NotificationCenterViewModel` | Sino, painel lateral, toast e histórico (200 itens) |
 
 Ícones: **só** do conjunto `FASymbol` (não criar ícone próprio). Já em uso: `Add`, `Edit`, `Save`, `Find`, `Back`, `BlockContact` (inativar), `Undo` (reativar), `Delete`, `Accept`, `Dismiss`, `Alert` (sino), `CommentFilled`/`ImportantFilled`/`AlertUrgentFilled` (info/aviso/erro). O conjunto não tem "Info", "Warning" nem "Error"; confira o nome existente antes de usar (a compilação falha se não existir).
@@ -58,7 +59,7 @@ Textos: português claro, frase curta, dizer o que fazer. Título de erro padrã
 - Tabela com data tem filtro de período: basta informar a `DateColumn` ao criar o `TableViewModel`. A barra mostra busca, período (data inicial e final, as duas inclusas) e depois os outros filtros.
 - A tela chama `Table.Follow(contexto)` ao carregar: ao mudar de empresa ou competência, o período é limpo.
 - A barra sempre tem o botão "Limpar filtros", desligado quando não há o que limpar. Ele zera a busca, o período e os filtros da tela. Todo filtro extra novo precisa ser registrado com `Table.Add(new ExtraFilter(...))` e chamar `Table.NotifyFilters()` ao mudar.
-- Todas as colunas precisam caber na janela padrão (1280 x 760); há teste para isso.
+- Todas as colunas precisam caber na janela padrão (1280 x 760); há teste para isso. Colunas de largura fixa levam também `MinWidth` igual, para a tabela rolar em janela estreita em vez de esmagá-las.
 - Ordenação: toda coluna de dados é ordenável (chave = `SortMemberPath`, registrada no `TableViewModel` com o **valor real**: data, número, não o texto formatado). Sem ordenação: "Ações" e textos livres como "Validação" (`CanUserSort="False"`).
 - Toda lista tem uma **ordem padrão** (tabela abaixo) e o botão "Limpar ordenação", ao lado de "Limpar filtros", volta a ela. Os dois são independentes. A ordem escolhida vale até ser limpa ou o app fechar. Texto se ordena com `TextSearch.CreateOrder()` (números pelo valor), também na ordem padrão.
 - Marcar ou desmarcar algo numa linha **não muda a posição dela**: atualize a linha no lugar (`PropertyChanged`), sem recarregar a tabela, e não ordene pelo campo marcado por padrão.
@@ -82,8 +83,12 @@ Textos: português claro, frase curta, dizer o que fazer. Título de erro padrã
 | Pendências | Gravidade (alta, média, baixa) e, nela, as mais novas |
 | Configurações: plano de contas | Código |
 | Configurações: regras | Palavra-chave, A–Z |
+| Folha | Funcionário, A–Z |
+| Obrigações | Área e, nela, nome |
+| Histórico | Mais recente primeiro |
+| Lixeira | Enviados por último primeiro |
 
-**Abas** (`TabControl`): só quando uma página reúne áreas independentes (hoje: Configurações). Estilo do `TabItem` definido uma vez em `App.axaml`. Opção simples (caixa de marcar, pasta) grava na hora, sem botão nem notificação; conjunto de campos que precisa ser gravado junto tem botão "Salvar" e pede confirmação ao sair com alteração.
+**Abas** (`TabControl`): só quando uma página reúne áreas independentes (hoje: Configurações e Histórico e lixeira). Estilo do `TabItem` definido uma vez em `App.axaml`. Opção simples (caixa de marcar, pasta) grava na hora, sem botão nem notificação; conjunto de campos que precisa ser gravado junto tem botão "Salvar" e pede confirmação ao sair com alteração.
 
 **Formulários**
 - Fluxo em **tela própria** (não em diálogo): cabeçalho fixo com `Voltar para <lista>` (`IconButton` ghost, `IsCancel="True"`), título, `RequiredHint`; campos; **somente** "Salvar" no rodapé (`IsDefault="True"`). Não existe botão "Cancelar".

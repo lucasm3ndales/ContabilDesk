@@ -1,0 +1,156 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:ContabilDesk.UI.Controls"
+             xmlns:vm="using:ContabilDesk.UI.ViewModels"
+             x:Class="ContabilDesk.UI.Views.HistoryView"
+             x:DataType="vm:HistoryViewModel">
+
+    <controls:PageContainer MinContentHeight="560">
+        <Grid RowDefinitions="Auto,*" RowSpacing="12">
+            <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+
+            <TabControl Grid.Row="1">
+                <TabItem Header="Histórico">
+                    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12" Margin="0,12,0,0">
+                        <controls:TableToolbar Table="{Binding Runs}" SearchPlaceholder="Buscar por empresa, ação ou detalhe" />
+
+                        <controls:TablePager Grid.Row="1" Table="{Binding Runs}" />
+
+                        <DataGrid Grid.Row="2"
+                                  ItemsSource="{Binding RunRows}"
+                                  controls:TableSort.Table="{Binding Runs}"
+                                  IsVisible="{Binding HasRunRows}"
+                                  AutoGenerateColumns="False"
+                                  IsReadOnly="True"
+                                  CanUserSortColumns="True"
+                                  CanUserResizeColumns="True"
+                                  GridLinesVisibility="Horizontal"
+                                  SelectionMode="Single">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="Quando" Width="144" MinWidth="144" SortMemberPath="Run.ExecutedAt">
+                                    <DataTemplate x:DataType="vm:HistoryRowViewModel">
+                                        <TextBlock Text="{Binding ExecutedText}" VerticalAlignment="Center" Margin="12,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="Empresa" Width="*" MinWidth="120" SortMemberPath="CompanyName">
+                                    <DataTemplate x:DataType="vm:HistoryRowViewModel">
+                                        <TextBlock Text="{Binding CompanyName}" ToolTip.Tip="{Binding CompanyName}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="Mês" Width="86" MinWidth="86" SortMemberPath="PeriodText">
+                                    <DataTemplate x:DataType="vm:HistoryRowViewModel">
+                                        <TextBlock Text="{Binding PeriodText}" VerticalAlignment="Center" Margin="12,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="Ação" Width="140" MinWidth="140" SortMemberPath="ActionText">
+                                    <DataTemplate x:DataType="vm:HistoryRowViewModel">
+                                        <TextBlock Text="{Binding ActionText}" VerticalAlignment="Center" Margin="12,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="Origem" Width="92" MinWidth="92" SortMemberPath="OriginText">
+                                    <DataTemplate x:DataType="vm:HistoryRowViewModel">
+                                        <TextBlock Text="{Binding OriginText}" VerticalAlignment="Center" Margin="12,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="Resultado" Width="136" MinWidth="136" SortMemberPath="ResultText">
+                                    <DataTemplate x:DataType="vm:HistoryRowViewModel">
+                                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="12,0" VerticalAlignment="Center">
+                                            <controls:KindIcon Kind="{Binding ResultKind}" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding ResultText}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="Detalhe" Width="2*" MinWidth="190" SortMemberPath="Message">
+                                    <DataTemplate x:DataType="vm:HistoryRowViewModel">
+                                        <TextBlock Text="{Binding Message}" ToolTip.Tip="{Binding Message}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <controls:Notice Grid.Row="2"
+                                         Kind="Info"
+                                         Title="Nada no histórico ainda"
+                                         Message="Envios, conciliações, cálculos e planilhas geradas aparecem aqui."
+                                         IsVisible="{Binding ShowNoRunsNotice}"
+                                         VerticalAlignment="Top" />
+                        <controls:Notice Grid.Row="2"
+                                         Kind="Info"
+                                         Title="Nenhum registro encontrado"
+                                         Message="Ajuste a busca ou o período para ver outros registros."
+                                         IsVisible="{Binding ShowNoRunResultsNotice}"
+                                         VerticalAlignment="Top" />
+                    </Grid>
+                </TabItem>
+
+                <TabItem Header="Lixeira">
+                    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12" Margin="0,12,0,0">
+                        <controls:TableToolbar Table="{Binding Trash}" SearchPlaceholder="Buscar por arquivo, tipo ou empresa" />
+
+                        <controls:TablePager Grid.Row="1" Table="{Binding Trash}" />
+
+                        <DataGrid Grid.Row="2"
+                                  ItemsSource="{Binding TrashRows}"
+                                  controls:TableSort.Table="{Binding Trash}"
+                                  IsVisible="{Binding HasTrashRows}"
+                                  AutoGenerateColumns="False"
+                                  IsReadOnly="True"
+                                  CanUserSortColumns="True"
+                                  CanUserResizeColumns="True"
+                                  GridLinesVisibility="Horizontal"
+                                  FrozenColumnCount="1"
+                                  SelectionMode="Single">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="Ações" Width="92" MinWidth="92" CanUserSort="False">
+                                    <DataTemplate x:DataType="vm:TrashRowViewModel">
+                                        <StackPanel Orientation="Horizontal" Margin="8,0" VerticalAlignment="Center">
+                                            <controls:IconOnlyButton Symbol="Undo" Label="Restaurar arquivo" Command="{Binding RestoreCommand}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="Arquivo" Width="*" MinWidth="220" SortMemberPath="Name">
+                                    <DataTemplate x:DataType="vm:TrashRowViewModel">
+                                        <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding Name}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="Tipo" Width="150" MinWidth="150" SortMemberPath="KindText">
+                                    <DataTemplate x:DataType="vm:TrashRowViewModel">
+                                        <TextBlock Text="{Binding KindText}" VerticalAlignment="Center" Margin="12,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="Empresa" Width="*" MinWidth="180" SortMemberPath="CompanyName">
+                                    <DataTemplate x:DataType="vm:TrashRowViewModel">
+                                        <TextBlock Text="{Binding CompanyName}" ToolTip.Tip="{Binding CompanyName}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="Mês" Width="100" MinWidth="100" SortMemberPath="PeriodText">
+                                    <DataTemplate x:DataType="vm:TrashRowViewModel">
+                                        <TextBlock Text="{Binding PeriodText}" VerticalAlignment="Center" Margin="12,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="Enviado em" Width="150" MinWidth="150" SortMemberPath="Document.UploadedAt">
+                                    <DataTemplate x:DataType="vm:TrashRowViewModel">
+                                        <TextBlock Text="{Binding UploadedText}" VerticalAlignment="Center" Margin="12,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <controls:Notice Grid.Row="2"
+                                         Kind="Info"
+                                         Title="A lixeira está vazia"
+                                         Message="Arquivos retirados do fluxo aparecem aqui e podem ser restaurados."
+                                         IsVisible="{Binding ShowEmptyTrashNotice}"
+                                         VerticalAlignment="Top" />
+                        <controls:Notice Grid.Row="2"
+                                         Kind="Info"
+                                         Title="Nenhum arquivo encontrado"
+                                         Message="Ajuste a busca ou o período para ver outros arquivos."
+                                         IsVisible="{Binding ShowNoTrashResultsNotice}"
+                                         VerticalAlignment="Top" />
+                    </Grid>
+                </TabItem>
+            </TabControl>
+        </Grid>
+    </controls:PageContainer>
+</UserControl>

@@ -27,6 +27,12 @@ public sealed class ContabilDeskContext(DbContextOptions<ContabilDeskContext> op
 
     public DbSet<KeywordRule> KeywordRules => Set<KeywordRule>();
 
+    public DbSet<PayrollRecord> PayrollRecords => Set<PayrollRecord>();
+
+    public DbSet<ProcessingRun> ProcessingRuns => Set<ProcessingRun>();
+
+    public DbSet<ObligationDelivery> ObligationDeliveries => Set<ObligationDelivery>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ContabilDeskContext).Assembly);

@@ -15,6 +15,13 @@ public sealed class PeriodRepository(IDbContextFactory<ContabilDeskContext> cont
             .FirstOrDefaultAsync(period => period.CompanyId == companyId && period.YearMonth == yearMonth);
     }
 
+    public async Task<IReadOnlyList<Period>> ListAsync()
+    {
+        await using var context = await contextFactory.CreateDbContextAsync();
+
+        return await context.Periods.AsNoTracking().ToListAsync();
+    }
+
     public async Task AddAsync(Period period)
     {
         await using var context = await contextFactory.CreateDbContextAsync();

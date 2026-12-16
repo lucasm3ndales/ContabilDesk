@@ -62,20 +62,20 @@
             <ui:FANavigationViewItem Content="Lançamentos" Tag="journal">
                 <ui:FANavigationViewItem.IconSource><ui:FASymbolIconSource Symbol="Calculator" /></ui:FANavigationViewItem.IconSource>
             </ui:FANavigationViewItem>
-            <ui:FANavigationViewItem Content="Folha" Tag="closing">
+            <ui:FANavigationViewItem Content="Folha" Tag="payroll">
                 <ui:FANavigationViewItem.IconSource><ui:FASymbolIconSource Symbol="People" /></ui:FANavigationViewItem.IconSource>
             </ui:FANavigationViewItem>
             <ui:FANavigationViewItem Content="Pendências" Tag="issues">
                 <ui:FANavigationViewItem.IconSource><ui:FASymbolIconSource Symbol="Important" /></ui:FANavigationViewItem.IconSource>
             </ui:FANavigationViewItem>
-            <ui:FANavigationViewItem Content="Obrigações" Tag="closing">
+            <ui:FANavigationViewItem Content="Obrigações" Tag="obligations">
                 <ui:FANavigationViewItem.IconSource><ui:FASymbolIconSource Symbol="Clipboard" /></ui:FANavigationViewItem.IconSource>
             </ui:FANavigationViewItem>
         </ui:FANavigationView.MenuItems>
 
         <ui:FANavigationView.FooterMenuItems>
             <ui:FANavigationViewItemHeader Content="Sistema" />
-            <ui:FANavigationViewItem Content="Histórico e lixeira">
+            <ui:FANavigationViewItem Content="Histórico e lixeira" Tag="history">
                 <ui:FANavigationViewItem.IconSource><ui:FASymbolIconSource Symbol="Clock" /></ui:FANavigationViewItem.IconSource>
             </ui:FANavigationViewItem>
             <ui:FANavigationViewItem Content="Configurações" Tag="settings">

@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ContabilDesk.Core.Entities;
 using ContabilDesk.Core.Selection;
 using ContabilDesk.Core.Settings;
 using ContabilDesk.UI.Services;
@@ -18,6 +19,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly JournalViewModel _journal;
     private readonly IssuesViewModel _issues;
     private readonly SettingsViewModel _preferences;
+    private readonly PayrollViewModel _payroll;
+    private readonly ObligationsViewModel _obligations;
+    private readonly HistoryViewModel _history;
 
     public MainWindowViewModel(
         IThemeService themeService,
@@ -31,7 +35,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
         JournalViewModel journal,
         SettingsViewModel preferences,
         NotificationCenterViewModel notificationCenter,
-        IssuesViewModel issues)
+        IssuesViewModel issues,
+        PayrollViewModel payroll,
+        ObligationsViewModel obligations,
+        HistoryViewModel history)
     {
         _themeService = themeService;
         _settings = settings;
@@ -43,6 +50,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _journal = journal;
         _issues = issues;
         _preferences = preferences;
+        _payroll = payroll;
+        _obligations = obligations;
+        _history = history;
+        _companies.PeriodOpener = OpenPeriodAsync;
         _currentPage = companies;
         SelectionBar = selectionBar;
         SelectionBar.OpenCompaniesCommand = OpenCompaniesCommand;
@@ -70,6 +81,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private Task OpenCompanies() => NavigateAsync(PageKeys.Companies, "Empresas");
 
+    private async Task OpenPeriodAsync(Company company)
+    {
+        await _selection.SelectCompanyAsync(company);
+        await NavigateAsync(PageKeys.Period, "Competência");
+    }
+
     public async Task NavigateAsync(string? key, string? title)
     {
         if (!await CurrentPage.ConfirmLeaveAsync())
@@ -87,6 +104,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
             PageKeys.Statement => _statement,
             PageKeys.Journal => _journal,
             PageKeys.Issues => _issues,
+            PageKeys.Payroll => _payroll,
+            PageKeys.Obligations => _obligations,
+            PageKeys.History => _history,
             PageKeys.Settings => _preferences,
             PageKeys.Closing => new PlaceholderPageViewModel(title ?? string.Empty, requiresSelection: true),
             _ => new PlaceholderPageViewModel(title ?? string.Empty)

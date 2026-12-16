@@ -54,3 +54,9 @@ Formato: **sintoma → causa → solução**. Acrescente aqui tudo que custar ma
 - **Erro de binding no log** (`[Binding] An error occurred binding ... Value is null`): acontece quando o caminho passa por algo nulo (`Form.Title` com `Form` nulo, `Toast.Kind` sem toast, `$parent[Window].DataContext` antes de o contexto existir). `FallbackValue` **não** silencia. Soluções: `DataContext="{Binding Form}"` em um contêiner (contexto nulo não gera erro); propriedades no ViewModel que nunca são nulas (`ToastKind`, `ToastTitle`); expor o comando no próprio ViewModel em vez de subir até a janela. O teste `BindingErrorTests` percorre as páginas e falha se qualquer binding registrar erro: rode-o ao criar tela nova.
 - **ComboBox e `ObservableCollection`**: não esvazie e recrie a lista de itens a cada sincronização (`Clear` + `Add`); o controle pode ficar sem seleção enquanto o valor do ViewModel continua certo. Ajuste a lista no lugar (insere/remove só o que mudou), como em `SelectionBarViewModel.SyncYears`.
 - **Vazamento de memória**: ViewModels são singletons e vivem o app todo. Quem assina evento de um singleton (`WorkSelection.Changed`) precisa cancelar a assinatura ao sair da página (`Deactivate`). Não assine evento com lambda sem guardar o delegate. `MemoryLeakTests` navega 40 ciclos entre páginas e confere por `WeakReference` que as telas antigas são coletadas; repita esse padrão para tela com assinatura nova.
+
+## Avisos, nomes e largura de coluna
+
+- **Build "0 avisos" que não é**: a compilação incremental não repete avisos de analisador (como `xUnit1051`) de projeto já compilado. Confira com `--no-incremental -warnaserror`, como o CI.
+- **Nome que já existe no .NET**: `ActivityKind` colide com `System.Diagnostics.ActivityKind` (erro CS0104). Por isso o histórico usa `RunKind` e `RunOrigin`.
+- **Coluna esmagada em janela estreita**: `Width` sozinho não impede o `DataGrid` de encolher a coluna quando há colunas com `*`. Defina `MinWidth`.

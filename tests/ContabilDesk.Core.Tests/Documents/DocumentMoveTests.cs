@@ -1,3 +1,4 @@
+using ContabilDesk.Core.History;
 using AwesomeAssertions;
 using ContabilDesk.Core.Accounting;
 using ContabilDesk.Core.Documents;
@@ -35,8 +36,8 @@ public sealed class DocumentMoveTests : IDisposable
         var time = new FixedTimeProvider(Now);
         _invoiceService = new InvoiceService(_invoices, _issues, _documents, _storage, time);
         _statementService = new StatementService(_statements, _journal, _issues, _documents, _storage, time);
-        _service = new DocumentService(_documents, _storage, [_invoiceService, _statementService], time);
-        _reconciliation = new ReconciliationService(_statementService, _statements, _journal, _issues, _invoiceService, _tables, time);
+        _service = new DocumentService(_documents, _storage, [_invoiceService, _statementService], new HistoryService(new FakeProcessingRunRepository(), new FakePeriodRepository(), new FakeCompanyRepository(), _documents, time), time);
+        _reconciliation = new ReconciliationService(_statementService, _statements, _journal, _issues, _invoiceService, _tables, new FakePeriodRepository(), new HistoryService(new FakeProcessingRunRepository(), new FakePeriodRepository(), new FakeCompanyRepository(), _documents, time), time);
     }
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);

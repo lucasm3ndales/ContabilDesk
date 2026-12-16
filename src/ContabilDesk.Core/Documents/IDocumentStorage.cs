@@ -9,4 +9,6 @@ public interface IDocumentStorage
     Task<string> MoveAsync(string storedPath, string companyCnpj, YearMonth yearMonth, string sha256Hash, string originalName);
 
     Task<Stream> OpenReadAsync(string storedPath);
+
+    string Locate(string storedPath);
 }

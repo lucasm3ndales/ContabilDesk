@@ -7,8 +7,10 @@ using ContabilDesk.Core.Accounting;
 using ContabilDesk.Core.Companies;
 using ContabilDesk.Core.Documents;
 using ContabilDesk.Core.Entities;
+using ContabilDesk.Core.History;
 using ContabilDesk.Core.Invoices;
 using ContabilDesk.Core.Notifications;
+using ContabilDesk.Core.Payroll;
 using ContabilDesk.Core.Periods;
 using ContabilDesk.Core.Validation;
 using ContabilDesk.Data;
@@ -49,9 +51,13 @@ services.AddSingleton<PeriodService>();
 services.AddSingleton<InvoiceService>();
 services.AddSingleton<StatementService>();
 services.AddSingleton<ReconciliationService>();
+services.AddSingleton<IPayrollTablesProvider>(new JsonPayrollTablesProvider(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(options.DatabasePath))!, "tables"), tablesFolder));
+services.AddSingleton<PayrollService>();
 services.AddSingleton<IDocumentProcessor>(provider => provider.GetRequiredService<InvoiceService>());
 services.AddSingleton<IDocumentProcessor>(provider => provider.GetRequiredService<StatementService>());
+services.AddSingleton<IDocumentProcessor>(provider => provider.GetRequiredService<PayrollService>());
 services.AddSingleton<DocumentService>();
+services.AddSingleton<HistoryService>();
 
 await using var provider = services.BuildServiceProvider();
 await DatabaseInitializer.InitializeAsync(provider.GetRequiredService<IDbContextFactory<ContabilDeskContext>>(), options.DatabasePath);
@@ -335,7 +341,7 @@ internal sealed class Seeder(
     private async Task ImportAsync(Company company, Period period, YearMonth month, IReadOnlyList<string> files)
     {
         var known = (await documents.ListAsync(period.Id, trashedOnly: false)).Select(document => document.OriginalName).ToHashSet();
-        var pending = files.Where(file => !file.EndsWith(".pdf", StringComparison.Ordinal) || !known.Contains(Path.GetFileName(file))).ToList();
+        var pending = files.Where(file => !(file.EndsWith(".pdf", StringComparison.Ordinal) || file.EndsWith(".xlsx", StringComparison.Ordinal)) || !known.Contains(Path.GetFileName(file))).ToList();
         var results = await documents.ImportAsync(company, period, pending);
 
         foreach (var result in results)
@@ -411,6 +417,10 @@ internal sealed class Seeder(
         }
 
         files.Add(Write($"extrato-{month}.ofx", Ofx(company, entries)));
+        files.Add(WritePayroll($"lancamentos_folha_{month}.xlsx",
+            ["Ana Souza (TESTE)", 1800, 8, 0, 0, 0, 0, 220, 0],
+            ["Bruno Lima (TESTE)", 2400, 45, 6, 1, 0, 80, 220, 2],
+            ["Carla Dias (TESTE)", 6200, 0, 0, 0, 350, 0, 0, 1]));
         return files;
     }
 
@@ -460,6 +470,9 @@ internal sealed class Seeder(
             files.Add(Write($"extrato-{month}.ofx", Ofx(company, entries)));
         }
 
+        files.Add(WritePayroll($"lancamentos_folha_{month}.xlsx",
+            ["Diego Nunes (TESTE)", 4800, 0, 0, 0, 0, 0, 0, 0],
+            ["Elisa Prado (TESTE)", 9500, 0, 0, 0, 0, 120, 0, 2]));
         return files;
     }
 
@@ -500,6 +513,13 @@ internal sealed class Seeder(
     {
         var path = Path.Combine(_workFolder, $"{++_fileCounter:0000}-{name}");
         File.WriteAllText(path, content, new System.Text.UTF8Encoding(false));
+        return path;
+    }
+
+    private string WritePayroll(string name, params object?[][] rows)
+    {
+        var path = Path.Combine(_workFolder, $"{++_fileCounter:0000}-{name}");
+        File.WriteAllBytes(path, PayrollSamples.Spreadsheet(rows));
         return path;
     }
 

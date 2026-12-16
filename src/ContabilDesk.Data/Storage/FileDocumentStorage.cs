@@ -50,6 +50,8 @@ public sealed class FileDocumentStorage(string rootFolder) : IDocumentStorage
         return Task.FromResult(relativePath);
     }
 
+    public string Locate(string storedPath) => Resolve(storedPath);
+
     private string Resolve(string storedPath)
     {
         var root = Path.GetFullPath(rootFolder) + Path.DirectorySeparatorChar;

@@ -1,0 +1,174 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:ContabilDesk.UI.Controls"
+             xmlns:vm="using:ContabilDesk.UI.ViewModels"
+             x:Class="ContabilDesk.UI.Views.ObligationsView"
+             x:DataType="vm:ObligationsViewModel">
+
+    <Grid>
+        <controls:PageContainer MinContentHeight="560" IsVisible="{Binding IsListing}">
+            <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" RowSpacing="12">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Subtitle}"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   IsVisible="{Binding HasCompany}" />
+                    </StackPanel>
+                    <controls:IconButton Grid.Column="1"
+                                         Symbol="Upload"
+                                         Content="Importar lista"
+                                         VerticalAlignment="Center"
+                                         Command="{Binding ImportCatalogCommand}" />
+                </Grid>
+
+                <StackPanel Grid.Row="1" Spacing="8">
+                    <controls:Notice Kind="Info"
+                                     Title="Nenhuma empresa selecionada"
+                                     Message="Escolha a empresa na barra acima para ver as obrigações da competência."
+                                     IsVisible="{Binding HasNoCompany}" />
+                    <controls:Notice Kind="Warning"
+                                     Title="Lista de exemplo"
+                                     Message="Confirme as obrigações com o contador. Depois importe a lista do escritório."
+                                     IsVisible="{Binding ShowExampleNotice}" />
+                </StackPanel>
+
+                <controls:TableToolbar Grid.Row="2"
+                                       Table="{Binding Table}"
+                                       SearchPlaceholder="Buscar por obrigação ou observação"
+                                       IsVisible="{Binding HasCompany}">
+                    <ComboBox Width="220" ItemsSource="{Binding StatusFilters}" SelectedItem="{Binding SelectedStatusFilter}" />
+                </controls:TableToolbar>
+
+                <controls:TablePager Grid.Row="3" Table="{Binding Table}" IsVisible="{Binding HasCompany}">
+                    <TextBlock Text="{Binding Summary}"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </controls:TablePager>
+
+                <DataGrid Grid.Row="4"
+                          ItemsSource="{Binding Rows}"
+                          controls:TableSort.Table="{Binding Table}"
+                          IsVisible="{Binding HasRows}"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          CanUserSortColumns="True"
+                          CanUserResizeColumns="True"
+                          GridLinesVisibility="Horizontal"
+                          FrozenColumnCount="1"
+                          SelectionMode="Single">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="Ações" Width="144" MinWidth="144" CanUserSort="False">
+                            <DataTemplate x:DataType="vm:ObligationRowViewModel">
+                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="8,0" VerticalAlignment="Center">
+                                    <controls:IconOnlyButton Symbol="Edit" Label="Abrir obrigação" Command="{Binding OpenCommand}" />
+                                    <controls:IconOnlyButton Symbol="Accept" Label="Marcar como entregue hoje" Command="{Binding ToggleCommand}" IsVisible="{Binding IsNotDelivered}" />
+                                    <controls:IconOnlyButton Symbol="Undo" Label="Voltar para pendente" Command="{Binding ToggleCommand}" IsVisible="{Binding IsDelivered}" />
+                                    <controls:IconOnlyButton Symbol="OpenFile" Label="Abrir o recibo" Command="{Binding OpenReceiptCommand}" IsVisible="{Binding HasReceipt}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Obrigação" Width="*" MinWidth="170" SortMemberPath="Name">
+                            <DataTemplate x:DataType="vm:ObligationRowViewModel">
+                                <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding Name}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Área" Width="88" MinWidth="88" SortMemberPath="AreaText">
+                            <DataTemplate x:DataType="vm:ObligationRowViewModel">
+                                <TextBlock Text="{Binding AreaText}" VerticalAlignment="Center" Margin="12,0" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Situação" Width="140" MinWidth="140" SortMemberPath="StatusText">
+                            <DataTemplate x:DataType="vm:ObligationRowViewModel">
+                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="12,0" VerticalAlignment="Center">
+                                    <controls:KindIcon Kind="{Binding StatusKind}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Entregue em" Width="136" MinWidth="136" SortMemberPath="Delivery.DeliveredAt">
+                            <DataTemplate x:DataType="vm:ObligationRowViewModel">
+                                <TextBlock Text="{Binding DeliveredText}" VerticalAlignment="Center" Margin="12,0" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Recibo" Width="*" MinWidth="110" SortMemberPath="ReceiptName">
+                            <DataTemplate x:DataType="vm:ObligationRowViewModel">
+                                <TextBlock Text="{Binding ReceiptName}" ToolTip.Tip="{Binding ReceiptName}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Observação" Width="*" MinWidth="120" SortMemberPath="Note">
+                            <DataTemplate x:DataType="vm:ObligationRowViewModel">
+                                <TextBlock Text="{Binding Note}" ToolTip.Tip="{Binding Note}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <controls:Notice Grid.Row="4"
+                                 Kind="Info"
+                                 Title="Nenhuma obrigação nesta competência"
+                                 Message="A lista não tem obrigações para o regime desta empresa."
+                                 IsVisible="{Binding ShowEmptyNotice}"
+                                 VerticalAlignment="Top" />
+
+                <controls:Notice Grid.Row="4"
+                                 Kind="Info"
+                                 Title="Nenhuma obrigação encontrada"
+                                 Message="Ajuste a busca ou o filtro para ver outras obrigações."
+                                 IsVisible="{Binding ShowNoResultsNotice}"
+                                 VerticalAlignment="Top" />
+            </Grid>
+        </controls:PageContainer>
+
+        <controls:PageContainer MaxContentWidth="520" IsVisible="{Binding IsEditing}">
+            <Grid RowDefinitions="Auto,*">
+                <StackPanel Spacing="12">
+                    <controls:IconButton Classes="ghost" Symbol="Back" Content="Voltar para Obrigações" IsCancel="True" HorizontalAlignment="Left" Margin="-12,0,0,0" Command="{Binding BackCommand}" />
+
+                    <StackPanel Spacing="6" x:DataType="vm:ObligationFormViewModel" DataContext="{Binding Form}">
+                        <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Context}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                    <controls:RequiredHint />
+                </StackPanel>
+
+                <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
+                    <StackPanel Spacing="20" Margin="0,0,16,0">
+                        <StackPanel Spacing="20" x:DataType="vm:ObligationFormViewModel" DataContext="{Binding Form}">
+                            <controls:FormField Label="Situação" IsRequired="True">
+                                <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding StatusChoices}" SelectedItem="{Binding SelectedStatus}" />
+                            </controls:FormField>
+                            <controls:FormField Label="Entregue em" IsRequired="True" Error="{Binding DeliveredAtError}" IsVisible="{Binding IsDelivered}">
+                                <controls:DatePickerBox HorizontalAlignment="Stretch" PlaceholderText="dd/mm/aaaa" SelectedDate="{Binding DeliveredAt}" />
+                            </controls:FormField>
+                            <controls:FormField Label="Recibo ou guia" Error="{Binding ReceiptError}">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="{Binding ReceiptText}" TextWrapping="Wrap" />
+                                    <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
+                                        <controls:IconButton Symbol="Attach"
+                                                             Content="Anexar arquivo"
+                                                             Command="{Binding AttachReceiptCommand}" />
+                                        <controls:IconButton Symbol="OpenFile"
+                                                             Content="Abrir"
+                                                             IsVisible="{Binding CanOpenReceipt}"
+                                                             Command="{Binding OpenReceiptCommand}" />
+                                        <controls:IconButton Symbol="Delete"
+                                                             Content="Tirar o anexo"
+                                                             IsVisible="{Binding CanRemoveReceipt}"
+                                                             Command="{Binding RemoveReceiptCommand}" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </controls:FormField>
+                            <controls:FormField Label="Observação" Error="{Binding NoteError}">
+                                <TextBox Text="{Binding Note}" MaxLength="500" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="96" />
+                            </controls:FormField>
+                        </StackPanel>
+
+                        <controls:IconButton Classes="accent" Symbol="Save" Content="Salvar" IsDefault="True" HorizontalAlignment="Left" Command="{Binding SaveCommand}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </controls:PageContainer>
+    </Grid>
+</UserControl>

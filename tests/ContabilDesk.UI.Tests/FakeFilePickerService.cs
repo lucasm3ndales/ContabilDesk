@@ -32,6 +32,25 @@ public sealed class FakeFilePickerService : IFilePickerService
         return Task.FromResult(ParametersAnswer);
     }
 
+    public string? SaveAnswer { get; set; }
+
+    public string? SuggestedName { get; private set; }
+
+    public Task<string?> SaveSpreadsheetAsync(string title, string suggestedName)
+    {
+        Titles.Add(title);
+        SuggestedName = suggestedName;
+        return Task.FromResult(SaveAnswer);
+    }
+
+    public string? AttachmentAnswer { get; set; }
+
+    public Task<string?> PickAttachmentAsync(string title)
+    {
+        Titles.Add(title);
+        return Task.FromResult(AttachmentAnswer);
+    }
+
     public Task<string?> PickFolderAsync(string title)
     {
         Titles.Add(title);

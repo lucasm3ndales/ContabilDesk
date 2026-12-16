@@ -1,6 +1,8 @@
 using ContabilDesk.Core.Companies;
 using ContabilDesk.Core.Entities;
+using ContabilDesk.Core.History;
 using ContabilDesk.Core.Invoices;
+using ContabilDesk.Core.Periods;
 
 namespace ContabilDesk.Core.Accounting;
 
@@ -11,8 +13,11 @@ public sealed class ReconciliationService(
     IIssueRepository issues,
     InvoiceService invoices,
     IAccountingTablesProvider tablesProvider,
+    IPeriodRepository periods,
+    HistoryService history,
     TimeProvider timeProvider)
 {
+    public const int InvoiceWindowMonths = 3;
     private static readonly System.Globalization.CultureInfo PtBr = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
 
     public const string UnclassifiedLabel = "SEM CLASSIFICACAO";
@@ -201,7 +206,7 @@ public sealed class ReconciliationService(
 
         var tables = await LoadTablesAsync(company);
         var source = entry.StatementEntryId is { } id ? await FindStatementAsync(period, id) : null;
-        var allInvoices = await invoices.ListAsync(period.Id);
+        var allInvoices = (await ListCandidatesAsync(period)).Invoices;
 
         await journal.RemoveRangeAsync([entry.Id]);
 
@@ -216,14 +221,16 @@ public sealed class ReconciliationService(
 
     public async Task<ReconciliationSummary> RunAsync(Company company, Period period)
     {
+        var started = history.Start();
         var tables = await LoadTablesAsync(company);
         var entries = (await statements.ListAsync(period.Id)).OrderBy(entry => entry.Date).ThenBy(entry => entry.Id).ToList();
-        var allInvoices = await invoices.ListAsync(period.Id);
+        var (allInvoices, matchedElsewhere) = await ListCandidatesAsync(period);
         var receivables = allInvoices.Where(invoice => invoice.Direction == InvoiceDirection.Outgoing).ToList();
         var payables = allInvoices.Where(invoice => invoice.Direction == InvoiceDirection.Incoming).ToList();
         var usedInvoices = entries
             .Where(entry => entry.Classification == StatementClassification.Manual && entry.InvoiceId is not null)
             .Select(entry => entry.InvoiceId!.Value)
+            .Concat(matchedElsewhere)
             .ToHashSet();
         var rules = tables.Rules
             .Select((rule, index) => (Rule: rule, Index: index, Keyword: TextNormalizer.Words(rule.Keyword)))
@@ -241,7 +248,7 @@ public sealed class ReconciliationService(
         var kept = await RebuildJournalAsync(period, tables, entries, allInvoices);
         await RebuildIssuesAsync(period, entries);
 
-        return new ReconciliationSummary(
+        var summary = new ReconciliationSummary(
             entries.Count,
             entries.Count(entry => entry.Classification == StatementClassification.CustomerReceipt),
             entries.Count(entry => entry.Classification == StatementClassification.SupplierPayment),
@@ -249,6 +256,37 @@ public sealed class ReconciliationService(
             entries.Count(entry => entry.Classification == StatementClassification.None),
             entries.Count(entry => entry.Classification != StatementClassification.None),
             kept);
+        await history.RecordAsync(
+            period.Id,
+            RunKind.Reconciliation,
+            $"Conciliação: {entries.Count} movimento(s), {summary.CustomerReceipts} recebimento(s), {summary.SupplierPayments} pagamento(s), {entries.Count(entry => entry.Classification == StatementClassification.None)} sem classificação",
+            isSuccess: true,
+            started);
+
+        return summary;
+    }
+
+    private async Task<(IReadOnlyList<Invoice> Invoices, HashSet<int> MatchedElsewhere)> ListCandidatesAsync(Period period)
+    {
+        var candidates = (await invoices.ListAsync(period.Id)).ToList();
+        var matched = new HashSet<int>();
+
+        for (var offset = -InvoiceWindowMonths; offset <= InvoiceWindowMonths; offset++)
+        {
+            if (offset == 0 || await periods.FindAsync(period.CompanyId, period.YearMonth.AddMonths(offset)) is not { } other)
+            {
+                continue;
+            }
+
+            matched.UnionWith((await statements.ListAsync(other.Id)).Where(entry => entry.InvoiceId is not null).Select(entry => entry.InvoiceId!.Value));
+
+            if (offset < 0)
+            {
+                candidates.AddRange(await invoices.ListAsync(other.Id));
+            }
+        }
+
+        return (candidates, matched);
     }
 
     private static void Classify(

@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -6,8 +7,12 @@ using System.Threading.Tasks;
 using ContabilDesk.Core.Accounting;
 using ContabilDesk.Core.Companies;
 using ContabilDesk.Core.Documents;
+using ContabilDesk.Core.History;
+using ContabilDesk.Core.Obligations;
+using ContabilDesk.Core.Review;
 using ContabilDesk.Core.Invoices;
 using ContabilDesk.Core.Issues;
+using ContabilDesk.Core.Payroll;
 using ContabilDesk.Core.Periods;
 using ContabilDesk.Core.Notifications;
 using ContabilDesk.Core.Selection;
@@ -47,14 +52,25 @@ public static class Composition
         services.AddSingleton<InvoiceService>();
         services.AddSingleton<StatementService>();
         services.AddSingleton<IssueService>();
+        services.AddSingleton<PayrollService>();
+        services.AddSingleton<HistoryService>();
+        services.AddSingleton<ObligationService>();
+        services.AddSingleton<ReviewExportService>();
+        services.AddSingleton<IFileLauncher>(_ => new FileLauncher(
+            () => (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow));
         services.AddSingleton<ReconciliationService>();
         services.AddSingleton<IDocumentProcessor>(provider => provider.GetRequiredService<InvoiceService>());
         services.AddSingleton<IDocumentProcessor>(provider => provider.GetRequiredService<StatementService>());
+        services.AddSingleton<IDocumentProcessor>(provider => provider.GetRequiredService<PayrollService>());
         services.AddSingleton<DocumentService>();
         services.AddSingleton<IFilePickerService>(_ => new FilePickerService(
             () => (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow));
         services.AddSingleton<CompaniesViewModel>();
+        services.AddSingleton<PayrollTablesViewModel>();
         services.AddSingleton<SettingsViewModel>();
+        services.AddSingleton<PayrollViewModel>();
+        services.AddSingleton<ObligationsViewModel>();
+        services.AddSingleton<HistoryViewModel>();
         services.AddSingleton<DocumentsViewModel>();
         services.AddSingleton<InvoicesViewModel>();
         services.AddSingleton<StatementViewModel>();
@@ -74,10 +90,23 @@ public static class Composition
 
         var storedTheme = Task.Run(async () =>
         {
+            await BackupAsync(provider, databasePath);
             await DatabaseInitializer.InitializeAsync(contextFactory, databasePath);
             return await settings.GetAsync(SettingKeys.Theme);
         }).GetAwaiter().GetResult();
 
         provider.GetRequiredService<ThemeService>().Initialize(storedTheme);
+    }
+
+    private static async Task BackupAsync(IServiceProvider provider, string databasePath)
+    {
+        try
+        {
+            await DatabaseBackup.CreateAsync(databasePath, provider.GetRequiredService<TimeProvider>());
+        }
+        catch (Exception exception)
+        {
+            Trace.TraceError(exception.ToString());
+        }
     }
 }

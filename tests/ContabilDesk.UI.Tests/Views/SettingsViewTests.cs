@@ -43,11 +43,11 @@ public class SettingsViewTests
     }
 
     [AvaloniaFact]
-    public async Task Tabs_AreTheFourSettingsAreas()
+    public async Task Tabs_AreTheFiveSettingsAreas()
     {
         var window = await OpenAsync();
 
-        Visible<TabItem>(window).Select(tab => tab.Header).Should().Equal("Geral", "Plano de contas", "Regras de classificação", "Contas dos lançamentos");
+        Visible<TabItem>(window).Select(tab => tab.Header).Should().Equal("Geral", "Plano de contas", "Regras de classificação", "Contas dos lançamentos", "Tabelas da folha");
     }
 
     [AvaloniaTheory]

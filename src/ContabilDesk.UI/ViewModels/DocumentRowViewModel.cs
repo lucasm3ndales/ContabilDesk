@@ -19,7 +19,9 @@ public sealed partial class DocumentRowViewModel(Document document, Func<Documen
 
     public string Name => Document.OriginalName;
 
-    public string KindText => Document.Kind switch
+    public string KindText => Describe(Document.Kind);
+
+    public static string Describe(DocumentKind kind) => kind switch
     {
         DocumentKind.NFe => "NF-e",
         DocumentKind.NFCe => "NFC-e",

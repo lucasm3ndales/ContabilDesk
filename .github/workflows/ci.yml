@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Compilar sem avisos
+        run: dotnet build ContabilDesk.sln -c Release -warnaserror
+      - name: Testar
+        run: dotnet test ContabilDesk.sln -c Release --no-build

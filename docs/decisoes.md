@@ -200,3 +200,40 @@ Fecha os itens de código das etapas 3 e 4.
 - **`SearchSelect`** substitui o `ComboBox` onde as opções são registros que crescem: empresa (barra do topo) e conta (empresa, classificar, editar lançamento, contas dos lançamentos, regra). A busca ignora maiúsculas e acentos; empresa também é achada pelo CNPJ sem máscara. Vale sempre nesses campos, mesmo com poucos registros, para o comportamento não mudar com o tempo.
 - É um componente próprio (botão com lista suspensa), não o `AutoCompleteBox`, que aceita texto livre e deixaria o campo sem registro escolhido.
 
+
+## Etapa 5: Folha (2026-12-15)
+
+- **Sem planilha real**: o formato foi montado a partir do escopo (5.5). O aplicativo gera a planilha modelo (botão "Salvar planilha modelo"). Colunas: Funcionário e Salário base (obrigatórias), horas extras 50% e 100%, faltas em dias, outros proventos, outros descontos, custo do vale-transporte no mês e dependentes. O nome do arquivo precisa conter "folha" ou "lancamentos".
+- **Tudo ou nada**: uma linha inválida recusa o arquivo inteiro, com o número da linha. Folha pela metade é pior que folha nenhuma. Número em texto só no padrão pt-BR (`3.000,50`); `3000.50` é recusado. CPF não é lido nem gravado; coluna desconhecida com dados vira pendência.
+- **Tabelas**: `tables/payroll.json`, uma entrada por vigência, **lidas do arquivo** (não vão para o banco). Importar em Configurações acrescenta ou substitui a vigência de mesmo início e recusa arquivo incompleto ou com vigências sobrepostas. Campo ausente nunca vira zero.
+- **Fontes de 2026** (conferidas em 2026-12-15): INSS, Portaria Interministerial MPS/MF nº 13/2026; IRRF, desconto simplificado, dependente e redução, página de 2026 da Receita Federal e Lei nº 15.270/2025; FGTS, Lei nº 8.036/1990, art. 15; vale-transporte, Decreto nº 10.854/2021, art. 114; dispensa de IRRF até R$ 10,00, Lei nº 9.430/1996, art. 67 (texto visto em resultado de busca, não no Planalto).
+- **A confirmar com o contador**: divisor 220, mês de 30 dias, adicionais de 50% e 100%, alerta de horas extras em 30% do salário; a redução do IRRF calculada sobre o bruto, antes do INSS (é como os exemplos da Receita fazem, a lei só diz "rendimentos tributáveis"); a dispensa de R$ 10,00 aplicada ao salário.
+- **Regras do cálculo**: bruto = salário + horas extras + outros proventos − faltas; outros proventos entram nas bases de INSS, IRRF e FGTS; outros descontos só no líquido; vale-transporte é o menor entre 6% do salário base e o custo informado; arredondamento em centavos, meio para cima (no INSS, só no total, o que pode diferir 1 centavo de outros sistemas).
+- **Não calculado**: reflexo das horas extras no DSR (gera pendência), desconto do DSR nas faltas, férias, 13º, rescisão, adicionais, pensão, jornada diferente de 220 horas e aprendiz (FGTS de 2%).
+- **Fora da vigência**: calcula com a tabela mais recente, marca a linha e gera pendência alta.
+- **Recalcular**: relê todas as planilhas ativas da competência. Nada é editado à mão na folha, então refazer não perde trabalho. Se as tabelas estiverem inválidas, nada muda. Pendências revisadas são mantidas.
+- **Funcionário repetido** (mesmo nome em duas linhas ou dois arquivos) gera pendência alta; o caso comum é a planilha corrigida enviada sem retirar a antiga.
+- **Biblioteca**: ClosedXML, no Core (leitura e planilha modelo), como o PdfPig.
+
+## Instalador: Velopack (2026-12-15)
+
+- **Velopack em vez de Inno Setup ou scripts**: gera instalador, desinstalador e, depois, atualização automática, sem custo, e o pacote de Windows é montado no Linux (`scripts/build-installer.sh`). O amigo recebe só o `Setup.exe`.
+- **Identificador `ContabilDeskApp`**: com `ContabilDesk`, o instalador usaria a mesma pasta do banco e dos documentos, e desinstalar apagaria os dados.
+- **Sem CI e sem atualização automática por enquanto**: a atualização automática pede um repositório público só de instaladores, para não embutir token do GitHub no app.
+- **Sem assinatura de código**, para não ter custo.
+- **Ainda não testado em Windows.**
+
+## Ordem das fases (2026-12-16)
+
+- **Agentes de IA (MCP) passam a ser a Fase 2**, para o agente usar o que a Fase 1 já faz. Planejamento tributário, holerite e IBS/CBS viram a Fase 3; certificado A1, SEFAZ, NFS-e e assinatura de código, a Fase 4. Os registros anteriores deste arquivo usam a numeração antiga.
+- **Nada do MCP foi programado.** A Fase 1 só ganhou o que evita retrabalho: a origem (Usuário ou Agente) no histórico.
+
+## Fechamento da Fase 1 (2026-12-16)
+
+- **Planilha de revisão**: botão na tela Competência. Abas RESUMO, PENDENCIAS, NOTAS_FISCAIS, EXTRATO, LANCAMENTOS_SUGERIDOS, FOLHA e CHECKLIST_OBRIGACOES, com as colunas amarelas "Revisado (S/N)" e "Observacao". **Nunca sobrescreve**: se o arquivo existe, o nome ganha data e hora, para não perder o que o contador escreveu nele. O que se digita na planilha não volta para o sistema. Texto vindo de arquivo entra como texto, nunca como fórmula.
+- **Sem HOLERITES_PDF e APURACAO_PREVIA**: dependem da conferência de holerite e da apuração prévia (Fase 3).
+- **Obrigações**: a lista vem de `tables/obligations.json` (troca pelo botão "Importar lista"), por regime e, nas anuais, pelo mês. A que acompanha o aplicativo é marcada como **exemplo** e não tem prazos: prazo errado é pior que nenhum. Só o que o contador preenche é gravado; registro preenchido continua visível se o regime ou a lista mudar.
+- **Histórico**: falhar ao gravar o histórico não desfaz nem interrompe a operação. Cobre envio, lixeira, restauração, mudança de competência, conciliação, folha, planilha e obrigações. Edições linha a linha (classificação, lançamentos, pendências) e cadastros ficam de fora por enquanto.
+- **Pagamento de nota de mês anterior**: a conciliação também procura nas notas das 3 competências anteriores que ainda não foram pagas. Três meses cobrem os prazos comuns sem aumentar muito a chance de casar um valor igual por engano.
+- **Cópia do banco**: uma por dia, ao abrir o aplicativo e antes das migrações, em `backups` na pasta de dados (30 mais recentes, `VACUUM INTO`). Copia só o banco, não os arquivos enviados, e fica no mesmo disco: não substitui um backup externo.
+- **CI e instalador no GitHub**: substitui o "sem CI" de 2026-12-15. O CI compila sem avisos e testa em Linux; uma tag `v*` gera o instalador e o guarda como artefato. Continua sem release pública, sem atualização automática e sem assinatura.

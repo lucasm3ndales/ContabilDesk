@@ -375,10 +375,10 @@ public class MainWindowTests
 
         var buttons = window.GetVisualDescendants().OfType<DataGrid>().Single().GetVisualDescendants().OfType<IconOnlyButton>().Where(button => button.IsEffectivelyVisible).ToList();
 
-        buttons.Select(button => button.Label).Should().Equal("Editar empresa", "Inativar empresa");
+        buttons.Select(button => button.Label).Should().Equal("Editar empresa", "Abrir a competência", "Inativar empresa");
         buttons.Should().OnlyContain(button => button.Content is FluentAvalonia.UI.Controls.FASymbolIcon);
         buttons.Select(button => ((FluentAvalonia.UI.Controls.FASymbolIcon)button.Content!).Symbol).Should()
-            .Equal(FluentAvalonia.UI.Controls.FASymbol.Edit, FluentAvalonia.UI.Controls.FASymbol.BlockContact);
+            .Equal(FluentAvalonia.UI.Controls.FASymbol.Edit, FluentAvalonia.UI.Controls.FASymbol.Calendar, FluentAvalonia.UI.Controls.FASymbol.BlockContact);
         window.GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible)
             .Select(text => text.Text).Should().NotContain(["Editar", "Inativar", "Reativar"]);
         buttons.Should().OnlyContain(button => Equals(ToolTip.GetTip(button), button.Label));

@@ -1,10 +1,16 @@
 using System.Security.Cryptography;
 using ContabilDesk.Core.Entities;
+using ContabilDesk.Core.History;
 using ContabilDesk.Core.Invoices;
 
 namespace ContabilDesk.Core.Documents;
 
-public sealed class DocumentService(IDocumentRepository repository, IDocumentStorage storage, IEnumerable<IDocumentProcessor> processors, TimeProvider timeProvider)
+public sealed class DocumentService(
+    IDocumentRepository repository,
+    IDocumentStorage storage,
+    IEnumerable<IDocumentProcessor> processors,
+    HistoryService history,
+    TimeProvider timeProvider)
 {
     public const long MaxFileSize = 50L * 1024 * 1024;
 
@@ -13,10 +19,28 @@ public sealed class DocumentService(IDocumentRepository repository, IDocumentSto
     public async Task<IReadOnlyList<DocumentImportResult>> ImportAsync(Company company, Period period, IReadOnlyList<string> paths)
     {
         var results = new List<DocumentImportResult>();
+        var started = history.Start();
 
-        foreach (var path in paths)
+        try
         {
-            results.Add(await ImportAsync(company, period, path));
+            foreach (var path in paths)
+            {
+                results.Add(await ImportAsync(company, period, path));
+            }
+        }
+        catch
+        {
+            await history.RecordAsync(period.Id, RunKind.Import, $"Envio interrompido por erro depois de {results.Count} de {paths.Count} arquivo(s).", isSuccess: false, started);
+            throw;
+        }
+
+        if (results.Count > 0)
+        {
+            var added = results.Count(result => result.Outcome == DocumentImportOutcome.Added);
+            var attention = results.Count(result => result.NeedsAttention);
+            var names = string.Join(", ", results.Select(result => result.FileName));
+
+            await history.RecordAsync(period.Id, RunKind.Import, $"{added} arquivo(s) guardado(s), {attention} com atenção: {names}", isSuccess: true, started);
         }
 
         return results;
@@ -34,6 +58,7 @@ public sealed class DocumentService(IDocumentRepository repository, IDocumentSto
         document.PreviousStatus = document.Status;
         document.Status = DocumentStatus.Trashed;
         await repository.UpdateAsync(document);
+        await history.RecordAsync(document.PeriodId, RunKind.Trash, $"{document.OriginalName} movido para a lixeira");
     }
 
     public async Task RestoreAsync(int id)
@@ -48,6 +73,7 @@ public sealed class DocumentService(IDocumentRepository repository, IDocumentSto
         document.Status = document.PreviousStatus ?? DocumentStatus.Received;
         document.PreviousStatus = null;
         await repository.UpdateAsync(document);
+        await history.RecordAsync(document.PeriodId, RunKind.Restore, $"{document.OriginalName} restaurado da lixeira");
     }
 
     public async Task<DocumentMoveResult> MoveAsync(Company company, Period source, Period target, int id)
@@ -105,7 +131,11 @@ public sealed class DocumentService(IDocumentRepository repository, IDocumentSto
             await processor.MoveAsync(company, source, target, document);
         }
 
-        return new DocumentMoveResult(true, $"{document.OriginalName} agora está em {target.YearMonth.Month:00}/{target.YearMonth.Year}.");
+        var message = $"{document.OriginalName} agora está em {target.YearMonth.Month:00}/{target.YearMonth.Year}.";
+        await history.RecordAsync(source.Id, RunKind.Move, message);
+        await history.RecordAsync(target.Id, RunKind.Move, $"{document.OriginalName} veio de {source.YearMonth.Month:00}/{source.YearMonth.Year}.");
+
+        return new DocumentMoveResult(true, message);
     }
 
     private async Task<DocumentImportResult> ImportAsync(Company company, Period period, string path)

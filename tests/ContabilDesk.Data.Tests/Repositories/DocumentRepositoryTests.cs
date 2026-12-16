@@ -1,3 +1,4 @@
+using ContabilDesk.Core.History;
 using AwesomeAssertions;
 using ContabilDesk.Core.Accounting;
 using ContabilDesk.Core.Documents;
@@ -199,7 +200,7 @@ public class DocumentRepositoryTests : IAsyncLifetime
             var journal = new JournalRepository(_database.ContextFactory);
             var invoiceService = new InvoiceService(invoices, issues, _documents, storage, TimeProvider.System);
             var statementService = new StatementService(statements, journal, issues, _documents, storage, TimeProvider.System);
-            var service = new DocumentService(_documents, storage, [invoiceService, statementService], TimeProvider.System);
+            var service = new DocumentService(_documents, storage, [invoiceService, statementService], new HistoryService(new ProcessingRunRepository(_database.ContextFactory), new PeriodRepository(_database.ContextFactory), new CompanyRepository(_database.ContextFactory), _documents, TimeProvider.System), TimeProvider.System);
             var periodService = new PeriodService(_periods);
             var november = await periodService.EnsureAsync(_company.Id, new YearMonth(2026, 11));
             var october = await periodService.EnsureAsync(_company.Id, new YearMonth(2026, 10));
@@ -242,7 +243,7 @@ public class DocumentRepositoryTests : IAsyncLifetime
             var file = Path.Combine(folder, "nota.xml");
             await File.WriteAllTextAsync(file, InvoiceSamples.Nfe());
             var storage = new ContabilDesk.Data.Storage.FileDocumentStorage(Path.Combine(folder, "documents"));
-            var service = new DocumentService(_documents, storage, [new InvoiceService(new InvoiceRepository(_database.ContextFactory), new IssueRepository(_database.ContextFactory), _documents, storage, TimeProvider.System)], TimeProvider.System);
+            var service = new DocumentService(_documents, storage, [new InvoiceService(new InvoiceRepository(_database.ContextFactory), new IssueRepository(_database.ContextFactory), _documents, storage, TimeProvider.System)], new HistoryService(new ProcessingRunRepository(_database.ContextFactory), new PeriodRepository(_database.ContextFactory), new CompanyRepository(_database.ContextFactory), _documents, TimeProvider.System), TimeProvider.System);
             var period = await new PeriodService(_periods).EnsureAsync(_company.Id, new YearMonth(2026, 11));
 
             var first = await service.ImportAsync(_company, period, [file]);

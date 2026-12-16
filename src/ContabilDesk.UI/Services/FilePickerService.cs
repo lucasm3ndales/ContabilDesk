@@ -17,6 +17,12 @@ public sealed class FilePickerService(Func<Window?> ownerProvider) : IFilePicker
         FilePickerFileTypes.All
     ]);
 
+    public async Task<string?> PickAttachmentAsync(string title) => (await OpenAsync(title,
+    [
+        new FilePickerFileType("Recibos e guias") { Patterns = ["*.pdf", "*.png", "*.jpg", "*.jpeg", "*.xml", "*.txt"] },
+        FilePickerFileTypes.All
+    ])).FirstOrDefault();
+
     public async Task<string?> PickFolderAsync(string title)
     {
         var owner = ownerProvider();
@@ -29,6 +35,27 @@ public sealed class FilePickerService(Func<Window?> ownerProvider) : IFilePicker
         var folders = await owner.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = title, AllowMultiple = false });
 
         return folders.Select(folder => folder.TryGetLocalPath()).OfType<string>().FirstOrDefault();
+    }
+
+    public async Task<string?> SaveSpreadsheetAsync(string title, string suggestedName)
+    {
+        var owner = ownerProvider();
+
+        if (owner is null)
+        {
+            return null;
+        }
+
+        var file = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = title,
+            SuggestedFileName = suggestedName,
+            DefaultExtension = "xlsx",
+            FileTypeChoices = [new FilePickerFileType("Planilha do Excel") { Patterns = ["*.xlsx"] }],
+            ShowOverwritePrompt = true
+        });
+
+        return file?.TryGetLocalPath();
     }
 
     private async Task<IReadOnlyList<string>> OpenAsync(string title, IReadOnlyList<FilePickerFileType> types)

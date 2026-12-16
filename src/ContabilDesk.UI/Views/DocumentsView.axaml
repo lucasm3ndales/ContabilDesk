@@ -7,12 +7,23 @@
 
     <controls:PageContainer MinContentHeight="660">
         <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" RowSpacing="12">
-            <StackPanel Spacing="4">
-                <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
-                <TextBlock Text="{Binding Subtitle}"
-                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                           IsVisible="{Binding HasCompany}" />
-            </StackPanel>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Subtitle}"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               IsVisible="{Binding HasCompany}" />
+                </StackPanel>
+                <controls:IconButton Grid.Column="1"
+                                     Classes="accent"
+                                     Symbol="Save"
+                                     Content="Gerar planilha de revisão"
+                                     VerticalAlignment="Center"
+                                     Command="{Binding ExportReviewCommand}"
+                                     IsEnabled="{Binding CanExportReview}"
+                                     IsVisible="{Binding HasCompany}" />
+            </Grid>
 
             <controls:Notice Grid.Row="1"
                              Kind="Info"

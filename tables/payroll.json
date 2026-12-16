@@ -1,0 +1,46 @@
+{
+  "tables": [
+    {
+      "validityStart": "2026-01",
+      "validityEnd": "2026-12",
+      "sources": [
+        "INSS: Portaria Interministerial MPS/MF nº 13, de 09/01/2026",
+        "IRRF: Receita Federal, tabelas de 2026, e Lei nº 15.270/2025",
+        "Dispensa de retenção até R$ 10,00: Lei nº 9.430/1996, art. 67",
+        "FGTS: Lei nº 8.036/1990, art. 15",
+        "Vale-transporte: Decreto nº 10.854/2021, art. 114",
+        "Divisor 220, mês de 30 dias, adicionais de 50% e 100% e alerta de 30%: padrão a confirmar com o contador"
+      ],
+      "inss": [
+        { "ceiling": 1621.00, "rate": 0.075 },
+        { "ceiling": 2902.84, "rate": 0.09 },
+        { "ceiling": 4354.27, "rate": 0.12 },
+        { "ceiling": 8475.55, "rate": 0.14 }
+      ],
+      "irrf": [
+        { "ceiling": 2428.80, "rate": 0, "deduction": 0 },
+        { "ceiling": 2826.65, "rate": 0.075, "deduction": 182.16 },
+        { "ceiling": 3751.05, "rate": 0.15, "deduction": 394.16 },
+        { "ceiling": 4664.68, "rate": 0.225, "deduction": 675.49 },
+        { "rate": 0.275, "deduction": 908.73 }
+      ],
+      "dependentDeduction": 189.59,
+      "simplifiedDiscount": 607.20,
+      "reduction": {
+        "fullIncomeLimit": 5000.00,
+        "fullAmount": 312.89,
+        "partialIncomeLimit": 7350.00,
+        "partialConstant": 978.62,
+        "partialFactor": 0.133145
+      },
+      "minimumWithholding": 10.00,
+      "fgtsRate": 0.08,
+      "transportVoucherRate": 0.06,
+      "monthlyHours": 220,
+      "monthlyDays": 30,
+      "overtime50Multiplier": 1.5,
+      "overtime100Multiplier": 2.0,
+      "overtimeAlertRate": 0.30
+    }
+  ]
+}

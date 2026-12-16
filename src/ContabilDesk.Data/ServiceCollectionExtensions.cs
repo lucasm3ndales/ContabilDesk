@@ -1,8 +1,11 @@
 using ContabilDesk.Core.Companies;
 using ContabilDesk.Core.Accounting;
 using ContabilDesk.Core.Documents;
+using ContabilDesk.Core.History;
+using ContabilDesk.Core.Obligations;
 using ContabilDesk.Core.Invoices;
 using ContabilDesk.Core.Notifications;
+using ContabilDesk.Core.Payroll;
 using ContabilDesk.Core.Periods;
 using ContabilDesk.Core.Settings;
 using ContabilDesk.Data.Repositories;
@@ -27,6 +30,13 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IStatementRepository, StatementRepository>();
         services.AddSingleton<IJournalRepository, JournalRepository>();
         services.AddSingleton<ILedgerRepository, LedgerRepository>();
+        services.AddSingleton<IPayrollRepository, PayrollRepository>();
+        services.AddSingleton<IProcessingRunRepository, ProcessingRunRepository>();
+        services.AddSingleton<IObligationRepository, ObligationRepository>();
+        services.AddSingleton<IObligationCatalogProvider>(new JsonObligationCatalogProvider(
+            Path.Combine(Path.GetDirectoryName(Path.GetFullPath(databasePath))!, "tables"), Path.Combine(AppContext.BaseDirectory, "tables")));
+        services.AddSingleton<IPayrollTablesProvider>(new JsonPayrollTablesProvider(
+            Path.Combine(Path.GetDirectoryName(Path.GetFullPath(databasePath))!, "tables"), Path.Combine(AppContext.BaseDirectory, "tables")));
         services.AddSingleton<IAccountingFiles>(new JsonAccountingTablesProvider(
             [Path.Combine(Path.GetDirectoryName(Path.GetFullPath(databasePath))!, "tables"), Path.Combine(AppContext.BaseDirectory, "tables")]));
         services.AddSingleton<IDocumentStorage>(new FileDocumentStorage(DatabaseLocation.DocumentsFolder(databasePath)));

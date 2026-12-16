@@ -1,0 +1,175 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:ContabilDesk.UI.Controls"
+             xmlns:vm="using:ContabilDesk.UI.ViewModels"
+             x:Class="ContabilDesk.UI.Views.PayrollView"
+             x:DataType="vm:PayrollViewModel">
+
+    <Grid>
+    <controls:PageContainer MinContentHeight="560" IsVisible="{Binding IsListing}">
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*" RowSpacing="12">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Subtitle}"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               IsVisible="{Binding HasCompany}" />
+                </StackPanel>
+                <controls:IconButton Grid.Column="1"
+                                     Symbol="Save"
+                                     Content="Salvar planilha modelo"
+                                     VerticalAlignment="Center"
+                                     Command="{Binding SaveTemplateCommand}" />
+                <controls:IconButton Grid.Column="2"
+                                     Classes="accent"
+                                     Symbol="Refresh"
+                                     Content="Recalcular"
+                                     VerticalAlignment="Center"
+                                     ToolTip.Tip="Lê de novo as planilhas enviadas e usa as tabelas atuais"
+                                     Command="{Binding RecalculateCommand}"
+                                     IsEnabled="{Binding CanRecalculate}" />
+            </Grid>
+
+            <controls:Notice Grid.Row="1"
+                             Kind="Info"
+                             Title="Nenhuma empresa selecionada"
+                             Message="Escolha a empresa na barra acima para ver a folha da competência."
+                             IsVisible="{Binding HasNoCompany}" />
+
+            <controls:Notice Grid.Row="2"
+                             Kind="Warning"
+                             Title="Tabela fora da vigência"
+                             Message="Não há tabela para este mês. Importe a tabela vigente em Configurações e clique em Recalcular."
+                             IsVisible="{Binding ShowOutsideValidityNotice}" />
+
+            <controls:TableToolbar Grid.Row="3"
+                                   Table="{Binding Table}"
+                                   SearchPlaceholder="Buscar por funcionário ou valor"
+                                   IsVisible="{Binding HasCompany}" />
+
+            <controls:TablePager Grid.Row="4" Table="{Binding Table}" IsVisible="{Binding HasCompany}">
+                <TextBlock Text="{Binding Summary}"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </controls:TablePager>
+
+            <DataGrid Grid.Row="5"
+                      ItemsSource="{Binding Rows}"
+                      controls:TableSort.Table="{Binding Table}"
+                      IsVisible="{Binding HasRows}"
+                      AutoGenerateColumns="False"
+                      IsReadOnly="True"
+                      CanUserSortColumns="True"
+                      CanUserResizeColumns="True"
+                      GridLinesVisibility="Horizontal"
+                      FrozenColumnCount="1"
+                      SelectionMode="Single">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="Ações" Width="92" CanUserSort="False">
+                        <DataTemplate x:DataType="vm:PayrollRowViewModel">
+                            <StackPanel Orientation="Horizontal" Margin="8,0" VerticalAlignment="Center">
+                                <controls:IconOnlyButton Symbol="Find" Label="Ver o cálculo" Command="{Binding OpenCommand}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Funcionário" Width="*" MinWidth="160" SortMemberPath="EmployeeName">
+                        <DataTemplate x:DataType="vm:PayrollRowViewModel">
+                            <TextBlock Text="{Binding EmployeeName}" ToolTip.Tip="{Binding EmployeeName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="12,0" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Bruto" Width="120" SortMemberPath="Record.GrossPay">
+                        <DataTemplate x:DataType="vm:PayrollRowViewModel">
+                            <TextBlock Text="{Binding GrossText}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="8,0" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="INSS" Width="104" SortMemberPath="Record.Inss">
+                        <DataTemplate x:DataType="vm:PayrollRowViewModel">
+                            <TextBlock Text="{Binding InssText}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="8,0" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="IRRF" Width="116" SortMemberPath="Record.Irrf">
+                        <DataTemplate x:DataType="vm:PayrollRowViewModel">
+                            <TextBlock Text="{Binding IrrfText}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="8,0" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Transporte" Width="116" SortMemberPath="Record.TransportVoucher">
+                        <DataTemplate x:DataType="vm:PayrollRowViewModel">
+                            <TextBlock Text="{Binding TransportText}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="8,0" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Líquido" Width="120" SortMemberPath="Record.NetPay">
+                        <DataTemplate x:DataType="vm:PayrollRowViewModel">
+                            <TextBlock Text="{Binding NetText}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="8,0" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="FGTS" Width="108" SortMemberPath="Record.Fgts">
+                        <DataTemplate x:DataType="vm:PayrollRowViewModel">
+                            <TextBlock Text="{Binding FgtsText}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="8,0" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <controls:Notice Grid.Row="5"
+                             Kind="Info"
+                             Title="Nenhuma planilha da folha"
+                             Message="Salve a planilha modelo, preencha e envie na tela Competência. O nome do arquivo precisa conter &quot;folha&quot; ou &quot;lancamentos&quot;."
+                             IsVisible="{Binding ShowEmptyNotice}"
+                             VerticalAlignment="Top" />
+
+            <controls:Notice Grid.Row="5"
+                             Kind="Warning"
+                             Title="A planilha não foi calculada"
+                             Message="Veja o motivo na coluna Validação da tela Competência."
+                             IsVisible="{Binding ShowFailedNotice}"
+                             VerticalAlignment="Top" />
+
+            <controls:Notice Grid.Row="5"
+                             Kind="Info"
+                             Title="Nenhum funcionário encontrado"
+                             Message="Ajuste a busca para ver outros funcionários."
+                             IsVisible="{Binding ShowNoResultsNotice}"
+                             VerticalAlignment="Top" />
+        </Grid>
+    </controls:PageContainer>
+
+    <controls:PageContainer MaxContentWidth="520" IsVisible="{Binding IsShowingDetail}">
+        <Grid RowDefinitions="Auto,*" x:DataType="vm:PayrollDetailViewModel" DataContext="{Binding Detail}">
+            <StackPanel Spacing="8">
+                <controls:IconButton Classes="ghost" Symbol="Back" Content="Voltar para Folha" IsCancel="True" HorizontalAlignment="Left" Margin="-12,0,0,0" Command="{Binding CloseCommand}" />
+                <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Context}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <TextBlock Text="{Binding TableText}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+
+            <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
+                <ItemsControl ItemsSource="{Binding Sections}" Margin="0,0,16,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PayrollSection">
+                            <StackPanel Spacing="6" Margin="0,0,0,20">
+                                <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" />
+                                <ItemsControl ItemsSource="{Binding Lines}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:PayrollLine">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="0,2">
+                                                <TextBlock Text="{Binding Name}" TextWrapping="Wrap" Classes.total="{Binding IsTotal}" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Value}" Classes.total="{Binding IsTotal}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                    <ItemsControl.Styles>
+                        <Style Selector="TextBlock.total">
+                            <Setter Property="FontWeight" Value="SemiBold" />
+                        </Style>
+                    </ItemsControl.Styles>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+    </controls:PageContainer>
+    </Grid>
+</UserControl>

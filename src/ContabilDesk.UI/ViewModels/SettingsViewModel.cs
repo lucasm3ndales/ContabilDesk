@@ -16,7 +16,8 @@ public sealed partial class SettingsViewModel(
     AppFolders folders,
     IFilePickerService filePicker,
     IDialogService dialogs,
-    NotificationService notifications) : PageViewModel
+    NotificationService notifications,
+    PayrollTablesViewModel payrollTables) : PageViewModel
 {
     private const string Disabled = "false";
 
@@ -33,6 +34,8 @@ public sealed partial class SettingsViewModel(
     public override string Title => "Configurações";
 
     public string DataFolder => folders.DataFolder;
+
+    public PayrollTablesViewModel PayrollTables => payrollTables;
 
     public TableViewModel<AccountRowViewModel> AccountTable => _accountTable ??= CreateAccountTable();
 
@@ -132,6 +135,7 @@ public sealed partial class SettingsViewModel(
 
         await RefreshAccountsAsync();
         await RefreshRulesAsync();
+        await payrollTables.RefreshAsync();
     }
 
     public override async Task<bool> ConfirmLeaveAsync()

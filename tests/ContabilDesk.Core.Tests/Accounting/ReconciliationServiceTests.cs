@@ -1,3 +1,4 @@
+using ContabilDesk.Core.History;
 using AwesomeAssertions;
 using ContabilDesk.Core.Accounting;
 using ContabilDesk.Core.Documents;
@@ -20,6 +21,8 @@ public sealed class ReconciliationServiceTests : IDisposable
     private readonly FakeIssueRepository _issues = new();
     private readonly FakeDocumentStorage _storage = new();
     private readonly FakeAccountingTablesProvider _tables = new();
+    private readonly FakePeriodRepository _periods = new();
+    private readonly FakeProcessingRunRepository _runs = new();
     private readonly ReconciliationService _reconciliation;
     private readonly DocumentService _service;
     private readonly Company _company = new() { Id = 1, Cnpj = InvoiceSamples.CompanyCnpj, LegalName = "Padaria" };
@@ -31,8 +34,9 @@ public sealed class ReconciliationServiceTests : IDisposable
         var time = new FixedTimeProvider(Now);
         var invoiceService = new InvoiceService(_invoices, _issues, _documents, _storage, time);
         var statementService = new StatementService(_statements, _journal, _issues, _documents, _storage, time);
-        _service = new DocumentService(_documents, _storage, [invoiceService, statementService], time);
-        _reconciliation = new ReconciliationService(statementService, _statements, _journal, _issues, invoiceService, _tables, time);
+        var history = new HistoryService(_runs, _periods, new FakeCompanyRepository(), _documents, time);
+        _service = new DocumentService(_documents, _storage, [invoiceService, statementService], history, time);
+        _reconciliation = new ReconciliationService(statementService, _statements, _journal, _issues, invoiceService, _tables, _periods, history, time);
     }
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
@@ -491,5 +495,75 @@ public sealed class ReconciliationServiceTests : IDisposable
         await ClassifyAsync(movement.Id);
 
         _issues.Stored.Should().BeEmpty();
+    }
+
+    private async Task<Period> AddPeriodAsync(int month)
+    {
+        var period = new Period { CompanyId = _company.Id, YearMonth = new YearMonth(2026, month) };
+        await _periods.AddAsync(period);
+        return period;
+    }
+
+    private async Task ImportAsync(Period period, string content)
+    {
+        var path = Path.Combine(_folder, $"arquivo{++_fileCounter}.{(content.StartsWith("OFX", StringComparison.Ordinal) ? "ofx" : "xml")}");
+        await File.WriteAllTextAsync(path, content);
+        await _service.ImportAsync(_company, period, [path]);
+    }
+
+    [Fact]
+    public async Task PaymentOfAnInvoiceFromThePreviousMonth_IsMatched()
+    {
+        var october = await AddPeriodAsync(10);
+        var november = await AddPeriodAsync(11);
+        await ImportAsync(october, InvoiceSamples.Nfe(number: 5, total: "700.00", issuedAt: "2026-10-28T10:00:00-03:00"));
+        await ImportAsync(november, InvoiceSamples.Ofx(("20261103", "700.00", "A1", "PIX RECEBIDO CLIENTE")));
+
+        var summary = await _reconciliation.RunAsync(_company, november);
+
+        summary.CustomerReceipts.Should().Be(1);
+        Entry("PIX RECEBIDO").InvoiceId.Should().Be(_invoices.Stored.Single().Id);
+        _journal.Stored.Single().Description.Should().Be("Recebimento da nota nº 5 - Destinatario Ltda");
+    }
+
+    [Fact]
+    public async Task InvoiceAlreadyPaidInItsOwnMonth_IsNotMatchedAgain()
+    {
+        var october = await AddPeriodAsync(10);
+        var november = await AddPeriodAsync(11);
+        await ImportAsync(october, InvoiceSamples.Nfe(number: 5, total: "700.00", issuedAt: "2026-10-05T10:00:00-03:00"));
+        await ImportAsync(october, InvoiceSamples.Ofx(("20261010", "700.00", "A1", "PIX OUTUBRO")));
+        await _reconciliation.RunAsync(_company, october);
+        await ImportAsync(november, InvoiceSamples.Ofx(("20261103", "700.00", "B1", "PIX NOVEMBRO")));
+
+        var summary = await _reconciliation.RunAsync(_company, november);
+
+        summary.CustomerReceipts.Should().Be(0);
+        Entry("PIX NOVEMBRO").Classification.Should().Be(StatementClassification.None);
+    }
+
+    [Fact]
+    public async Task InvoiceOlderThanTheWindow_IsNotMatched()
+    {
+        var july = await AddPeriodAsync(7);
+        var november = await AddPeriodAsync(11);
+        await ImportAsync(july, InvoiceSamples.Nfe(number: 5, total: "700.00", issuedAt: "2026-07-05T10:00:00-03:00"));
+        await ImportAsync(november, InvoiceSamples.Ofx(("20261103", "700.00", "A1", "PIX RECEBIDO CLIENTE")));
+
+        var summary = await _reconciliation.RunAsync(_company, november);
+
+        summary.CustomerReceipts.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Run_RecordsTheReconciliationInTheHistory()
+    {
+        await ImportAsync(InvoiceSamples.Ofx(("20261103", "-10.00", "A1", "TARIFA")));
+
+        await RunAsync();
+
+        var run = _runs.Stored.Last();
+        (run.Kind, run.PeriodId, run.IsSuccess, run.Origin).Should().Be((RunKind.Reconciliation, _period.Id, true, RunOrigin.User));
+        run.Message.Should().StartWith("Conciliação: 1 movimento(s)");
     }
 }

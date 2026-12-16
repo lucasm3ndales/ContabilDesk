@@ -1,0 +1,26 @@
+name: Instalador
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Testar
+        run: dotnet test ContabilDesk.sln -c Release
+      - name: Gerar o instalador para Windows
+        run: scripts/build-installer.sh "${GITHUB_REF_NAME#v}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ContabilDesk-${{ github.ref_name }}
+          path: Releases/
+          if-no-files-found: error

@@ -108,6 +108,8 @@ public sealed partial class CompaniesViewModel(CompanyService service, ICnpjLook
         await RefreshAsync();
     }
 
+    public Func<Company, Task>? PeriodOpener { get; set; }
+
     public async Task RefreshAsync()
     {
         var version = ++_refreshVersion;
@@ -134,7 +136,7 @@ public sealed partial class CompaniesViewModel(CompanyService service, ICnpjLook
         }
 
         _isLoaded = true;
-        Table.Load(companies.Select(company => new CompanyRowViewModel(company, Edit, ToggleActiveAsync)));
+        Table.Load(companies.Select(company => new CompanyRowViewModel(company, Edit, ToggleActiveAsync, OpenPeriodAsync)));
 
         OnPropertyChanged(nameof(HasRows));
         OnPropertyChanged(nameof(IsEmpty));
@@ -191,6 +193,23 @@ public sealed partial class CompaniesViewModel(CompanyService service, ICnpjLook
             isNew ? "Empresa cadastrada" : "Empresa atualizada",
             Describe(company.LegalName, company.Cnpj));
         await RefreshAsync();
+    }
+
+    private async Task OpenPeriodAsync(CompanyRowViewModel row)
+    {
+        if (PeriodOpener is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await PeriodOpener(row.Company);
+        }
+        catch (Exception exception)
+        {
+            await FailAsync(exception, "Não foi possível abrir a competência.");
+        }
     }
 
     private static string Describe(string legalName, string cnpj) => $"{legalName.Trim()} · {Cnpj.Format(cnpj)}";

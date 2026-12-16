@@ -41,10 +41,11 @@
                       FrozenColumnCount="1"
                       SelectionMode="Single">
                 <DataGrid.Columns>
-                    <DataGridTemplateColumn Header="Ações" Width="104" CanUserSort="False">
+                    <DataGridTemplateColumn Header="Ações" Width="144" CanUserSort="False">
                         <DataTemplate x:DataType="vm:CompanyRowViewModel">
                             <StackPanel Orientation="Horizontal" Spacing="8" Margin="8,0" VerticalAlignment="Center">
                                 <controls:IconOnlyButton Symbol="Edit" Label="Editar empresa" Command="{Binding EditCommand}" />
+                                <controls:IconOnlyButton Symbol="Calendar" Label="Abrir a competência" Command="{Binding OpenPeriodCommand}" IsVisible="{Binding IsActive}" />
                                 <controls:IconOnlyButton Symbol="BlockContact" Label="Inativar empresa" Command="{Binding ToggleActiveCommand}" IsVisible="{Binding IsActive}" />
                                 <controls:IconOnlyButton Symbol="Undo" Label="Reativar empresa" Command="{Binding ToggleActiveCommand}" IsVisible="{Binding !IsActive}" />
                             </StackPanel>

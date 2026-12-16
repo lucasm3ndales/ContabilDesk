@@ -17,6 +17,17 @@ public sealed class DocumentRepository(IDbContextFactory<ContabilDeskContext> co
             .ToListAsync();
     }
 
+    public async Task<IReadOnlyList<Document>> ListTrashedAsync()
+    {
+        await using var context = await contextFactory.CreateDbContextAsync();
+
+        return await context.Documents
+            .AsNoTracking()
+            .Where(document => document.Status == DocumentStatus.Trashed)
+            .OrderByDescending(document => document.Id)
+            .ToListAsync();
+    }
+
     public async Task<Document?> FindAsync(int id)
     {
         await using var context = await contextFactory.CreateDbContextAsync();

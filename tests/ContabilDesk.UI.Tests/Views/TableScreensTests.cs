@@ -121,7 +121,7 @@ public sealed class TableScreensTests : IDisposable
         var unsort = Visible<IconButton>(toolbar).Single(button => Equals(button.Content, "Limpar ordenação"));
         unsort.IsEffectivelyEnabled.Should().BeFalse($"nothing is sorted yet in {view.GetType().Name}");
         var dates = Visible<DatePickerBox>(toolbar);
-        var hasDates = view is DocumentsView or InvoicesView or StatementView or JournalView;
+        var hasDates = view is DocumentsView or InvoicesView or StatementView or JournalView or HistoryView;
         dates.Should().HaveCount(hasDates ? 2 : 0, $"the screen {view.GetType().Name} filters by date only when its rows have one");
         dates.Should().OnlyContain(picker => picker.TranslatePoint(default, view)!.Value.Y >= search.TranslatePoint(default, view)!.Value.Y);
 
@@ -157,6 +157,19 @@ public sealed class TableScreensTests : IDisposable
         await _context.MainWindow.NavigateAsync(PageKeys.Issues, "Pendências");
         Render();
         AssertTableStandard(Visible<IssuesView>(window).Single());
+        await _context.MainWindow.NavigateAsync(PageKeys.Obligations, "Obrigações");
+        Render();
+        AssertTableStandard(Visible<ObligationsView>(window).Single());
+        await _context.MainWindow.NavigateAsync(PageKeys.History, "Histórico e lixeira");
+        Render();
+        AssertTableStandard(Visible<HistoryView>(window).Single());
+        await _context.Documents.ActivateAsync();
+        await _context.Documents.Rows[0].TrashCommand.ExecuteAsync(null);
+        _context.Documents.Deactivate();
+        await _context.HistoryPage.RefreshAsync();
+        Visible<TabControl>(window).Single().SelectedIndex = 1;
+        Render();
+        AssertTableStandard(Visible<HistoryView>(window).Single());
 
         await _context.MainWindow.NavigateAsync(PageKeys.Settings, "Configurações");
         Render();

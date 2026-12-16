@@ -18,6 +18,12 @@ public sealed class FakePeriodRepository : IPeriodRepository
         return Task.FromResult(_periods.FirstOrDefault(period => period.CompanyId == companyId && period.YearMonth == yearMonth)?.Clone());
     }
 
+    public Task<IReadOnlyList<Period>> ListAsync()
+    {
+        ThrowIfFailing();
+        return Task.FromResult<IReadOnlyList<Period>>(_periods.Select(period => period.Clone()).ToList());
+    }
+
     public Task AddAsync(Period period)
     {
         ThrowIfFailing();

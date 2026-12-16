@@ -26,6 +26,12 @@ public sealed class FakeDocumentRepository : IDocumentRepository
         return Task.FromResult<IReadOnlyList<Document>>(documents);
     }
 
+    public Task<IReadOnlyList<Document>> ListTrashedAsync()
+    {
+        ThrowIfFailing();
+        return Task.FromResult<IReadOnlyList<Document>>(_documents.Where(document => document.Status == DocumentStatus.Trashed).OrderByDescending(document => document.Id).Select(document => document.Clone()).ToList());
+    }
+
     public Task<Document?> FindAsync(int id)
     {
         ThrowIfFailing();

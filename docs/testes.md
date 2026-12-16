@@ -66,12 +66,14 @@ Somente da janela, em renderização headless, em teste **temporário**:
 
 ## Comandos
 
+O CI usa `dotnet build ContabilDesk.sln -c Release -warnaserror`. Para ver todos os avisos antes de enviar, compile com `--no-incremental`: avisos de analisador não reaparecem em projeto que não foi recompilado.
+
 ```bash
 dotnet build ContabilDesk.sln
 dotnet test ContabilDesk.sln
 dotnet test tests/ContabilDesk.UI.Tests --filter "FullyQualifiedName~NomeDaClasse"
 ```
 
-Contagem de referência (2026-12-13, após fechar as etapas 3 e 4): Core 368, Data 102, Sefaz 21, UI 471. Se sumir teste sem motivo, investigue.
+Contagem de referência (2026-12-16, fim da Fase 1): Core 429, Data 132, Sefaz 21, UI 499. Se sumir teste sem motivo, investigue.
 
 CNPJs em código, teste e script são sempre fictícios (o padrão `11.222.333/0001-81` ou a raiz `90.000.1xx`), nunca de empresa real, mesmo sendo dado público. Nomes de empresa de exemplo levam "(TESTE)" quando aparecem na tela.

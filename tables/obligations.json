@@ -1,0 +1,16 @@
+{
+  "description": "Lista de EXEMPLO das obrigações por regime, montada a partir do escopo do protótipo. Não traz prazos. Confirme com o contador antes de usar. Obrigações anuais aparecem no mês indicado em annualMonth. area: Accounting, Fiscal, Payroll ou General. Para trocar a lista, use o botão Importar lista na tela Obrigações e tire o campo example.",
+  "example": true,
+  "obligations": [
+    { "code": "pgdas-d", "name": "PGDAS-D (DAS do Simples)", "area": "Fiscal", "regimes": ["SimplesNacional"] },
+    { "code": "defis", "name": "DEFIS (anual)", "area": "Fiscal", "regimes": ["SimplesNacional"], "annualMonth": 12 },
+    { "code": "efd-reinf", "name": "EFD-Reinf", "area": "Fiscal", "regimes": ["SimplesNacional", "LucroPresumido", "LucroReal"] },
+    { "code": "efd-contribuicoes", "name": "EFD-Contribuições", "area": "Fiscal", "regimes": ["LucroPresumido", "LucroReal"] },
+    { "code": "efd-icms-ipi", "name": "EFD ICMS/IPI", "area": "Fiscal", "regimes": ["LucroPresumido", "LucroReal"] },
+    { "code": "esocial", "name": "eSocial", "area": "Payroll", "regimes": ["SimplesNacional", "LucroPresumido", "LucroReal"] },
+    { "code": "dctfweb", "name": "DCTFWeb", "area": "Payroll", "regimes": ["SimplesNacional", "LucroPresumido", "LucroReal"] },
+    { "code": "fgts-digital", "name": "FGTS Digital", "area": "Payroll", "regimes": ["SimplesNacional", "LucroPresumido", "LucroReal"] },
+    { "code": "ecd", "name": "ECD (anual)", "area": "Accounting", "regimes": ["LucroPresumido", "LucroReal"], "annualMonth": 12 },
+    { "code": "ecf", "name": "ECF (anual)", "area": "Accounting", "regimes": ["LucroPresumido", "LucroReal"], "annualMonth": 12 }
+  ]
+}

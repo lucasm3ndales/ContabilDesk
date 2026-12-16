@@ -217,6 +217,39 @@
                             </Grid>
                         </ScrollViewer>
                     </TabItem>
+
+                    <TabItem Header="Tabelas da folha">
+                        <ScrollViewer x:DataType="vm:PayrollTablesViewModel" DataContext="{Binding PayrollTables}">
+                            <Grid Margin="0,20,16,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" MaxWidth="640" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="20">
+                                <controls:Notice Kind="Info"
+                                                 Title="Tabelas com vigência"
+                                                 Message="A folha usa a tabela que cobre o mês. Importar acrescenta ou substitui a vigência do arquivo, sem apagar as outras." />
+                                <controls:IconButton Symbol="Import"
+                                                     Content="Importar tabelas"
+                                                     HorizontalAlignment="Left"
+                                                     Command="{Binding ImportCommand}" />
+                                <ItemsControl ItemsSource="{Binding Tables}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:PayrollTableSummary">
+                                            <StackPanel Spacing="4" Margin="0,0,0,16">
+                                                <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding Details}" TextWrapping="Wrap" />
+                                                <TextBlock Text="{Binding Sources}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <controls:Notice Kind="Warning"
+                                                 Title="Depois de importar"
+                                                 Message="Clique em Recalcular na tela Folha para aplicar a tabela nova às planilhas já enviadas." />
+                            </StackPanel>
+                            </Grid>
+                        </ScrollViewer>
+                    </TabItem>
                 </TabControl>
             </Grid>
         </controls:PageContainer>
