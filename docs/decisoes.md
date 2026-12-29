@@ -237,3 +237,20 @@ Fecha os itens de código das etapas 3 e 4.
 - **Pagamento de nota de mês anterior**: a conciliação também procura nas notas das 3 competências anteriores que ainda não foram pagas. Três meses cobrem os prazos comuns sem aumentar muito a chance de casar um valor igual por engano.
 - **Cópia do banco**: uma por dia, ao abrir o aplicativo e antes das migrações, em `backups` na pasta de dados (30 mais recentes, `VACUUM INTO`). Copia só o banco, não os arquivos enviados, e fica no mesmo disco: não substitui um backup externo.
 - **CI e instalador no GitHub**: substitui o "sem CI" de 2026-12-15. O CI compila sem avisos e testa em Linux; uma tag `v*` gera o instalador e o guarda como artefato. Continua sem release pública, sem atualização automática e sem assinatura.
+
+## Extrato em PDF: layout só com o dia (2026-12-29)
+
+- **Motivo**: o primeiro extrato real (Banrisul, outubro de 2026) não era lido ("Nenhum movimento reconhecido"). Esse layout traz só o dia no começo da linha, o mês e o ano no cabeçalho (`MOVIMENTOS OUT/2026`), o nome do pagador na linha de baixo (`NOME: ...`), o sinal depois do valor (`213,73-`) e a linha `SALDO NA DATA` ao fim de cada dia.
+- **Leitura**: o leitor por linha saiu de `PdfStatementReader` para `StatementLineParser`. Os formatos de data aceitos são só `dd/mm` e `dd/mm/aaaa` (ano com 2 dígitos deixou de valer); no layout novo a data completa é montada com o dia da linha e o mês e o ano do cabeçalho. No novo, a data vem do cabeçalho de mês mais o dia; linha sem dia pertence ao último dia visto; `NOME:` é anexado ao histórico do movimento anterior (para as regras de palavra-chave acharem o nome).
+- **Sinal**: se algum débito vem com sinal e nenhum movimento tem C/D, o valor sem sinal é crédito. Antes era deduzido por palavras do histórico e ficava errado em "DEP DIN CX" (sem palavra reconhecida) e "ESTORNO TARIFA" (a palavra TARIFA vencia). "ESTORNO" agora sempre indica crédito na dedução.
+- **Conferência pelo saldo**: com `SALDO ANT` e `SALDO NA DATA` no PDF, o dia só deixa de ser "sinal incerto" se a soma dos movimentos bater com a variação do saldo. Saldo que não bate mantém a incerteza (e a pendência), e como o saldo seguinte parte do anterior, os dias depois também ficam incertos.
+- **Dado real**: o extrato usado na validação não entrou no repositório. Os testes usam um extrato fictício no mesmo formato.
+- **Ainda não coberto**: layout de outros bancos; extrato com mais de um mês no mesmo PDF só funciona se cada mês tiver o seu cabeçalho `MOVIMENTOS`.
+
+## Documentos que o código não lê: o agente de IA (2026-12-29)
+
+- **Sistema com o agente em primeiro lugar**: o que o código não lê (comprovantes, guias, boletos, PDF escaneado, layouts de bancos desconhecidos) será lido pelo Claude Code do usuário e entregue ao sistema por ferramentas MCP (Fase 2), em campos estruturados. O código continua lendo o que é estruturado: XML, OFX e PDF de extrato com texto em layout conhecido.
+- **Sem OCR e sem modelo de linguagem local no aplicativo.** Sem "anexar à mão" como alternativa: não será construído um caminho manual paralelo para esses documentos.
+- **O sistema confere o que o agente entrega**: extrato transcrito só vale se a soma bater com o saldo inicial e o final; comprovante só vale se casar com um movimento do extrato (número do documento, ou valor e data) e tiver o CNPJ da empresa. O que não passar vira pendência "extraído por IA, conferir", com origem Agente no histórico.
+- **Privacidade**: o agente passa a ler o arquivo, não só resumos, então o conteúdo sai do computador (seção 16.4 do planejamento). Continua opcional e desligado por padrão, e depende do aval dos clientes do escritório.
+- **Ainda não programado**: a tabela para os dados do comprovante e as ferramentas de transcrição. A tela Obrigações já tem "Anexar arquivo" para recibos e guias das obrigações; isso é outro recurso e não foi alterado.

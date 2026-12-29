@@ -573,7 +573,8 @@ Cada etapa termina com algo testável. Vibe coding: uma etapa por vez, testar e 
 - [x] Partidas dobradas sugeridas (`JournalEntry`), com confirmação linha a linha na tela Lançamentos.
 - [x] Telas Extrato bancário (botão Conciliar) e Lançamentos.
 - [x] Classificar um movimento à mão, editar as contas de um lançamento e conta do banco por empresa.
-- [ ] Pendente: validar o leitor de PDF com extratos reais dos bancos do escritório; cadastrar (ou importar) o plano de contas e as regras reais do contador.
+- [x] Leitor de PDF validado com um extrato real do Banrisul (layout só com o dia, mês no cabeçalho, ver `decisoes.md`, 2026-12-29).
+- [ ] Pendente: validar o leitor de PDF com extratos dos outros bancos do escritório; cadastrar (ou importar) o plano de contas e as regras reais do contador.
 
 ### Etapa 5: Folha (3 a 4 dias)
 
