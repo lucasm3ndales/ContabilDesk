@@ -169,7 +169,8 @@ Document                     (arquivo enviado)
   Id, PeriodId, OriginalName, StoredPath,
   Sha256Hash (único por período),
   Kind (NFe | NFCe | NFSe | Ofx | PdfStatement | Payroll | PaySlip),
-  Size, UploadedAt, Status (Received | Validated | Failed | Processed | Reviewed | Trashed)
+  Size, UploadedAt, Status (Received | Validated | Failed | Processed | Reviewed | Trashed),
+  Message, NeedsConference (mostra o selo "Conferir" na lista)
 
 Invoice                      (nota fiscal)
   Id, DocumentId, CompanyId, PeriodId, Kind, AccessKey (único por empresa), Number, Series,

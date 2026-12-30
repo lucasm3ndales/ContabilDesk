@@ -172,7 +172,8 @@ public sealed class DocumentService(
                 Size = stream.Length,
                 UploadedAt = timeProvider.GetLocalNow().DateTime,
                 Status = detection.IsRecognized ? DocumentStatus.Received : DocumentStatus.Failed,
-                Message = detection.Message
+                Message = detection.Message,
+                NeedsConference = detection.Kind is DocumentKind.Pdf or DocumentKind.PdfStatement or DocumentKind.PaySlip
             };
 
             await repository.AddAsync(document);

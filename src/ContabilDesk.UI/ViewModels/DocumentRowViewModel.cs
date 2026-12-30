@@ -63,7 +63,7 @@ public sealed partial class DocumentRowViewModel(Document document, Func<Documen
 
     public string Message => Document.Message;
 
-    private bool NeedsConference => Document.Kind is DocumentKind.Pdf or DocumentKind.PdfStatement or DocumentKind.PaySlip;
+    private bool NeedsConference => Document.NeedsConference;
 
     public static string FormatSize(long bytes)
     {

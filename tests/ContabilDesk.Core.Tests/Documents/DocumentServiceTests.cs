@@ -175,6 +175,7 @@ public sealed class DocumentServiceTests : IDisposable
         stored.Kind.Should().Be(DocumentKind.Pdf);
         stored.Status.Should().Be(DocumentStatus.Received);
         stored.Message.Should().Be(DocumentKindDetector.PdfMessage);
+        stored.NeedsConference.Should().BeTrue();
     }
 
     [Fact]

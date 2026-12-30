@@ -177,6 +177,19 @@ public sealed class DocumentsViewModelTests : IDisposable
             .Should().BeEquivalentTo([NotificationKind.Success, NotificationKind.Warning]);
     }
 
+    [Theory]
+    [InlineData(true, "Conferir", NoticeKind.Warning)]
+    [InlineData(false, "Validado", NoticeKind.Success)]
+    public void Row_ValidatedStatementShowsConferenceOnlyWhenFlagged(bool needsConference, string expectedText, NoticeKind expectedKind)
+    {
+        var document = new Document { Kind = DocumentKind.PdfStatement, Status = DocumentStatus.Validated, NeedsConference = needsConference };
+
+        var row = new DocumentRowViewModel(document, _ => Task.CompletedTask, _ => Task.CompletedTask, _ => Task.CompletedTask, () => { });
+
+        row.StatusText.Should().Be(expectedText);
+        row.StatusKind.Should().Be(expectedKind);
+    }
+
     [Fact]
     public async Task AddFiles_PdfShowsWarningStatusButCountsAsAdded()
     {

@@ -24,5 +24,7 @@ public sealed class Document
 
     public string Message { get; set; } = string.Empty;
 
+    public bool NeedsConference { get; set; }
+
     public Document Clone() => (Document)MemberwiseClone();
 }

@@ -254,3 +254,10 @@ Fecha os itens de código das etapas 3 e 4.
 - **O sistema confere o que o agente entrega**: extrato transcrito só vale se a soma bater com o saldo inicial e o final; comprovante só vale se casar com um movimento do extrato (número do documento, ou valor e data) e tiver o CNPJ da empresa. O que não passar vira pendência "extraído por IA, conferir", com origem Agente no histórico.
 - **Privacidade**: o agente passa a ler o arquivo, não só resumos, então o conteúdo sai do computador (seção 16.4 do planejamento). Continua opcional e desligado por padrão, e depende do aval dos clientes do escritório.
 - **Ainda não programado**: a tabela para os dados do comprovante e as ferramentas de transcrição. A tela Obrigações já tem "Anexar arquivo" para recibos e guias das obrigações; isso é outro recurso e não foi alterado.
+
+## Selo "Conferir" dos PDFs (2026-12-29)
+
+- **Campo `Document.NeedsConference`** (migração `AddDocumentNeedsConference`): o selo "Conferir" na lista de arquivos deixou de ser deduzido do tipo. PDF genérico e holerite em PDF nascem com o selo, porque o código não lê o conteúdo e o agente de IA é quem transcreve.
+- **Extrato em PDF**: o selo só fica se algum movimento for incerto (sinal não confirmado pelo saldo). Extrato conferido pelo saldo aparece como "Validado", com a mensagem "PDF lido, sem movimentos incertos". A pendência "extrato em PDF lido por heurística" continua sendo aberta sempre; não foi alterada.
+- **Mensagem dos PDFs genéricos**: "PDF não lido pelo sistema: o conteúdo será transcrito pelo agente de IA." (a antiga dizia que o tipo era definido pela leitura do conteúdo, o que não é verdade: o tipo vem do nome do arquivo).
+- **Dados existentes**: a migração marca o selo nos PDFs e holerites já gravados, e nos extratos com movimento incerto, e atualiza as mensagens antigas.

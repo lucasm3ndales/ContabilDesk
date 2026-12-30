@@ -139,7 +139,9 @@ public sealed class StatementServiceTests : IDisposable
 
         _statements.Stored.Should().HaveCount(2);
         _statements.Stored.Should().OnlyContain(entry => entry.Source == StatementSource.Pdf && !entry.IsUncertain);
-        _documents.Stored.Single().Message.Should().StartWith("PDF, conferir.");
+        var document = _documents.Stored.Single();
+        document.Message.Should().StartWith("PDF lido, sem movimentos incertos.");
+        document.NeedsConference.Should().BeFalse();
         result.NeedsAttention.Should().BeFalse();
         var issue = _issues.Stored.Should().ContainSingle().Subject;
         issue.Code.Should().Be(StatementIssueCodes.PdfStatement);
@@ -153,6 +155,8 @@ public sealed class StatementServiceTests : IDisposable
         await ImportPdfAsync("extrato.pdf", "05/11/2026 DEPOSITO EM CONTA 100,00", "06/11/2026 PAGTO LUZ 20,00");
 
         _statements.Stored.Should().OnlyContain(entry => entry.IsUncertain);
+        _documents.Stored.Single().NeedsConference.Should().BeTrue();
+        _documents.Stored.Single().Message.Should().StartWith("PDF, conferir.");
         _issues.Stored.Select(issue => issue.Code).Should().BeEquivalentTo([StatementIssueCodes.PdfStatement, StatementIssueCodes.UncertainSign]);
         _issues.Stored.Single(issue => issue.Code == StatementIssueCodes.UncertainSign).Description.Should().Contain("2 movimento(s) com sinal incerto");
     }

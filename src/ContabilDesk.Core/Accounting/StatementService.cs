@@ -75,8 +75,11 @@ public sealed class StatementService(
         var credits = created.Count(entry => entry.Kind == StatementEntryKind.Credit);
         var summary = $"{created.Count} movimento(s): {credits} crédito(s), {created.Count - credits} débito(s)";
 
+        var uncertain = created.Any(entry => entry.IsUncertain);
+
         document.Status = DocumentStatus.Validated;
-        document.Message = Truncate(source == StatementSource.Pdf ? $"PDF, conferir. {summary}" : summary + (skipped > 0 ? $"; {skipped} já existente(s)" : string.Empty), MaxMessageLength);
+        document.NeedsConference = source == StatementSource.Pdf && uncertain;
+        document.Message = Truncate(source == StatementSource.Pdf ? $"{(uncertain ? "PDF, conferir" : "PDF lido, sem movimentos incertos")}. {summary}" : summary + (skipped > 0 ? $"; {skipped} já existente(s)" : string.Empty), MaxMessageLength);
         await documents.UpdateAsync(document);
     }
 

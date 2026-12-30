@@ -13,7 +13,7 @@ public static class DocumentKindDetector
     public const string UnknownMessage = "Tipo de arquivo não reconhecido.";
     public const string EmptyMessage = "Arquivo vazio.";
     public const string InvalidXmlMessage = "XML inválido ou incompleto.";
-    public const string PdfMessage = "PDF, conferir: o tipo (extrato ou holerite) é definido na leitura do conteúdo.";
+    public const string PdfMessage = "PDF não lido pelo sistema: o conteúdo será transcrito pelo agente de IA.";
 
     private static readonly string[] PaySlipWords = ["holerite", "contracheque", "recibo de pagamento", "pagamento de salario"];
     private static readonly string[] StatementWords = ["extrato"];

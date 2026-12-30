@@ -21,6 +21,7 @@ internal sealed class DocumentConfiguration : IEntityTypeConfiguration<Document>
         builder.Property(document => document.Sha256Hash).IsRequired().HasMaxLength(64);
         builder.Property(document => document.Message).IsRequired().HasMaxLength(MessageMaxLength);
 
+        builder.Property(document => document.NeedsConference).IsRequired();
         builder.Property(document => document.Kind).HasConversion<string>().HasMaxLength(20);
         builder.Property(document => document.Status).HasConversion<string>().HasMaxLength(20);
         builder.Property(document => document.PreviousStatus).HasConversion<string>().HasMaxLength(20);
